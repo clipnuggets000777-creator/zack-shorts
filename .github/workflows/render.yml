@@ -9,12 +9,6 @@ on:
       name:
         description: "Output file name (no extension)"
         default: "short"
-      crf:
-        description: "Quality: lower = bigger file (23 is about 10 MB for 30 s)"
-        default: "23"
-      maxrate:
-        description: "Bitrate cap, keeps the file small (4M is about 15 MB for 30 s)"
-        default: "4M"
 
 jobs:
   plan:
@@ -69,12 +63,9 @@ jobs:
           cat list.txt
           ffmpeg -y -v error -f concat -safe 0 -i list.txt -c copy silent.mp4
           ffmpeg -y -v error -i silent.mp4 -i audio/vo.wav -map 0:v -map 1:a \
-            -vf scale=1080:1920:flags=lanczos -c:v libx264 -preset slow -crf ${{ inputs.crf }} -maxrate ${{ inputs.maxrate }} -bufsize 8M -pix_fmt yuv420p -movflags +faststart \
+            -vf scale=1080:1920:flags=lanczos -c:v libx264 -crf 17 -pix_fmt yuv420p \
             -af "apad,loudnorm=I=-14:TP=-1.5" -c:a aac -b:a 192k -shortest "${{ inputs.name }}.mp4"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.name }}
           path: ${{ inputs.name }}.mp4
-
-      - name: Show file size
-        run: ls -lh ${{ inputs.name }}.mp4
