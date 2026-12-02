@@ -5,7 +5,7 @@ on:
     inputs:
       chunk_seconds:
         description: "Seconds of video per parallel job (smaller = more jobs = faster)"
-        default: "2"
+        default: "3"
       name:
         description: "Output file name (no extension)"
         default: "short"
@@ -57,15 +57,22 @@ jobs:
         with:
           pattern: chunk-*
           path: chunks
-      - name: Join chunks and add the voiceover
+      - name: Join the video chunks
         run: |
           for f in $(ls chunks/*/chunk_*.mp4 | sort -t_ -k2 -n); do echo "file '$PWD/$f'"; done > list.txt
           cat list.txt
           ffmpeg -y -v error -f concat -safe 0 -i list.txt -c copy silent.mp4
-          ffmpeg -y -v error -i silent.mp4 -i audio/vo.wav -map 0:v -map 1:a \
+      - name: Voiceover, sound effects, music and subtitles
+        run: |
+          pip install -q numpy
+          python3 scripts/post.py "${{ inputs.name }}"
+          ffmpeg -y -v error -i silent.mp4 -i mix.wav -map 0:v -map 1:a \
             -vf scale=1080:1920:flags=lanczos -c:v libx264 -crf 17 -pix_fmt yuv420p \
-            -af "apad,loudnorm=I=-14:TP=-1.5" -c:a aac -b:a 192k -shortest "${{ inputs.name }}.mp4"
+            -c:a aac -b:a 192k -shortest "${{ inputs.name }}.mp4"
+          ls -lh "${{ inputs.name }}.mp4" "${{ inputs.name }}.srt"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.name }}
-          path: ${{ inputs.name }}.mp4
+          path: |
+            ${{ inputs.name }}.mp4
+            ${{ inputs.name }}.srt
