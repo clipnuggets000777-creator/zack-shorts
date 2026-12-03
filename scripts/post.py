@@ -91,29 +91,49 @@ def sizzle(t0, t1, g=0.22):
 def flyby(t0, t1, g=0.5):
     n = int((t1 - t0) * SR); k = np.linspace(0, 1, n); y = lp(noise(n), 250 + 2800 * k ** 2) * k ** 1.5; put(t0, y / np.abs(y).max(), g)
 
-# cuts: a short whoosh at every shot change (the "Tapi" dip to black gets a riser and a hit instead)
+def trumpet(t, d=1.1, g=0.5):
+    n = int(d * SR); tt = np.arange(n) / SR; f = 330 + 260 * np.minimum(1, tt / 0.25) - 90 * np.maximum(0, tt - 0.7)
+    ph = 2 * np.pi * np.cumsum(f) / SR; y = ((ph / np.pi % 2) - 1) * 0.6 + np.sin(ph) * 0.4
+    y = lp(y, 2200) * np.minimum(1, tt / 0.06) * np.exp(-np.maximum(0, tt - 0.6) * 5) * (1 + 0.08 * np.sin(2 * np.pi * 28 * tt)); put(t, y / np.abs(y).max(), g)
+def ping(t, g=0.4):
+    n = int(0.9 * SR); tt = np.arange(n) / SR; put(t, (np.sin(2 * np.pi * 1760 * tt) + 0.4 * np.sin(2 * np.pi * 2637 * tt)) * np.exp(-tt / 0.25), g)
+def zap(t, g=0.5):
+    n = int(0.5 * SR); tt = np.arange(n) / SR; y = noise(n) * (rng.random(n) > 0.4); y = y - lp(y, 1500); y *= np.exp(-tt / 0.18)
+    y += 0.6 * np.sin(2 * np.pi * 120 * tt) * np.exp(-tt / 0.2); put(t, y / np.abs(y).max(), g)
+def swarm(t0, t1, g=0.3):
+    n = int((t1 - t0) * SR); tt = np.arange(n) / SR; f = 210 + 20 * np.sin(2 * np.pi * 5 * tt)
+    ph = 2 * np.pi * np.cumsum(f) / SR; y = (np.sign(np.sin(ph)) * 0.4 + lp(noise(n), 1800) * 0.6) * (0.7 + 0.3 * np.sin(2 * np.pi * 13 * tt))
+    y *= np.minimum(1, tt / 0.3) * np.minimum(1, (t1 - t0 - tt) / 0.4); put(t0, y / np.abs(y).max(), g)
+def steps(t0, t1, every, g0, g1):
+    t = t0
+    while t < t1:
+        k = (t - t0) / max(1e-9, t1 - t0); thud(t, g0 + (g1 - g0) * k, 60, 0.18); t += every
+
+# cuts: a short whoosh at every shot change (the "Tapi" dip to black at 12.31 gets a riser and a hit instead)
 for b in BOUNDS[1:]:
-    if abs(b - 17.31) > 0.2: whoosh(b - 0.18, 0.32, 0.3)
-T = lambda shot, local: BOUNDS[shot - 1] + local          # shot number (1-based) + local time
-clang(T(4, 0.42), 0.5, 900)  # 4  arrow bounces off the shield
-scrape(T(5, 0.3), 1.4, 0.4); clang(T(5, 0.3), 0.3, 1400)    # 5  sword scrapes
-thud(T(6, 1.15), 0.8, 70, 0.3); clang(T(6, 1.15), 0.6, 500) # 6  mace hits, force ripple
-rise(15.6, 17.28, 0.5); boom(17.32, 0.7)                    #    build-up and hit on "Tapi"
-sizzle(T(7, 0.4), T(7, 4.0), 0.3)                           # 7  the fuse burns
-boom(T(8, 1.2), 1.0); flyby(T(8, 1.25), T(8, 4.8), 0.35)    # 8  the cannon fires
-flyby(T(10, 0.2), T(10, 3.8), 0.5)                          # 10 car rushes in
-thud(T(12, 0.55), 0.85, 80, 0.35); crack(T(12, 0.55), 0.7)  # 12 wood shield bursts
-clang(T(13, 0.1), 0.3, 700)                                 # 13 steel shield
-boom(T(14, 0.3), 0.9); clang(T(14, 0.3), 0.8, 450); crack(T(14, 0.32), 0.5)  # 14 steel shield crumples
-rise(T(15, 0.0), T(15, 2.0), 0.35)                          # 15 the ball's energy
-thud(T(16, 0.5), 0.8, 70, 0.4); clang(T(16, 0.5), 0.5, 520) # 16 shield absorbs the mace
-rise(T(17, 0.0), T(17, 3.3), 0.5)                           # 17 tension builds
-boom(T(18, 0.15), 1.0); crack(T(18, 0.15), 0.8); clang(T(18, 0.15), 0.6, 380)  # 18 shield bursts
-thud(T(19, 1.3), 0.7, 60, 0.5)                              # 19 the knight lands
-for k in (0.5, 1.35, 2.2): boom(T(20, k), 0.85)             # 20 a battery of cannons
-thud(T(21, 1.9), 0.9, 55, 0.5); scrape(T(21, 1.9), 0.9, 0.3)  # 21 ball glances off the wall
-boom(T(24, 0.14), 1.0)                                      # 24 "Tidak."
-thud(T(25, 0.2), 0.3, 50, 0.9)                              # 25 low tail
+    if abs(b - 12.31) > 0.2: whoosh(b - 0.18, 0.32, 0.3)
+T = lambda shot, local: BOUNDS[shot - 1] + local
+E = lambda shot: BOUNDS[shot] if shot < len(BOUNDS) else DUR
+thud(T(4, 0.9), 0.5, 80, 0.2)                                 # 4  man bounces off
+thud(T(5, 0.5), 0.7, 70, 0.25); thud(T(6, 0.9), 0.6, 75, 0.25); clang(T(6, 0.9), 0.3, 520)  # 5-6 cow, car stopped
+rise(10.9, 12.28, 0.5); boom(12.31, 0.8)                      # 7  "Tapi"
+thud(T(9, 1.0), 0.7, 55, 0.4)                                 # 9  seesaw tips
+trumpet(T(10, 0.2), 1.2, 0.45); thud(T(10, 1.5), 0.8, 55, 0.3)  # 10 trumpet and stomp
+steps(T(11, 0.1), E(11) - 0.2, 0.28, 0.35, 0.7); flyby(T(11, 0.2), E(11), 0.25)  # 11 charge
+steps(T(12, 0.0), E(12), 0.25, 0.7, 0.9); rise(T(12, 0.0), E(12), 0.3)           # 12 charge head-on
+flyby(T(13, 0.0), T(13, 2.4), 0.5); rise(T(13, 0.0), E(13) - 0.2, 0.3)           # 13 car at 50 km/h
+rise(T(14, 0.0), E(14), 0.25)                                 # 14 weak point
+scrape(T(15, 0.5), 1.0, 0.4); thud(T(15, 0.75), 0.9, 50, 0.4); crack(T(15, 0.75), 0.6)  # 15 post uprooted
+clang(T(16, 0.55), 0.6, 450); crack(T(16, 0.55), 0.6)         # 16 joint pops
+boom(T(17, 0.7), 0.9); clang(T(17, 0.7), 0.6, 300); scrape(T(17, 0.7), 0.9, 0.3)  # 17 fence topples
+ping(T(18, 0.3), 0.4)                                         # 18 idea
+creak(T(20, 0.1), 3.0, 0.45); crack(T(20, 3.1), 0.7); clang(T(20, 3.1), 0.5, 350)  # 20 push until it gives
+thud(T(22, 0.8), 0.5, 100, 0.2)                               # 22 log on wires
+zap(T(25, 0.3), 0.6); sizzle(T(25, 0.3), T(25, 1.0), 0.3)     # 25 shock
+swarm(T(26, 0.0), E(27) - 0.2, 0.3); trumpet(T(27, 0.4), 0.9, 0.35)  # 26-27 bees, elephant flees
+boom(T(29, 0.45), 1.0); crack(T(29, 0.45), 0.8); clang(T(29, 0.45), 0.6, 320); scrape(T(29, 0.5), 1.0, 0.3)  # 29 "Tidak."
+steps(T(30, 0.3), E(30) - 0.3, 0.7, 0.35, 0.15)               # 30 strolls away
+thud(T(30, 0.1), 0.3, 50, 0.9)                                # low tail
 
 # ---------------- quiet music: a slow tense pad ----------------
 tt = np.arange(N) / SR

@@ -470,3 +470,194 @@ export function fortWall(len = 7) {
   const g = new THREE.Group(); g.add(m);
   return g;
 }
+
+// =====================================================================
+// props for "Bisakah pagar besi menahan gajah?"
+// =====================================================================
+const mstd = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o });
+const ball = (r, mat, p = [0, 0, 0], s = [1, 1, 1], parent) => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 36, 26), mat); m.position.set(...p); m.scale.set(...s); if (parent) parent.add(m); return m;
+};
+
+// ---------- cartoon elephant: front +x, feet on y=0, shoulder height about 2.6 ----------
+export function elephant({ skin = 0x8d94a3 } = {}) {
+  const mat = mstd(skin, { roughness: 0.88 }), pink = mstd(0xd9a0a6), ivory = mstd(0xf3ead2, { roughness: 0.4 });
+  const white = mstd(0xffffff, { roughness: 0.25 }), black = mstd(0x101114, { roughness: 0.2 }), nail = mstd(0xe9e2d0);
+  const g = new THREE.Group();
+  ball(1, mat, [0, 1.62, 0], [1.62, 1.08, 1.0], g);                  // body
+  ball(1, mat, [1.6, 1.98, 0], [0.82, 0.82, 0.86], g);               // head
+  ball(1, mat, [-1.2, 1.9, 0], [0.7, 0.7, 0.9], g);                  // rump
+  // legs
+  g.legs = [];
+  for (const [x, z] of [[1.0, 0.56], [1.0, -0.56], [-1.05, 0.56], [-1.05, -0.56]]) {
+    const p = new THREE.Group(); p.position.set(x, 1.3, z); g.add(p);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.33, 1.2, 24), mat); leg.position.y = -0.6; p.add(leg);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.37, 0.16, 24), mat); foot.position.y = -1.22; p.add(foot);
+    for (const k of [-1, 0, 1]) { const n = ball(0.06, nail, [0.3, -1.2, k * 0.17], [0.7, 0.9, 0.9], p); }
+    g.legs.push(p);
+  }
+  // ears (pivot at the side of the head)
+  g.ears = [];
+  for (const s of [1, -1]) {
+    const p = new THREE.Group(); p.position.set(1.28, 2.25, s * 0.7); g.add(p);
+    ball(1, mat, [-0.52, -0.15, 0], [0.62, 0.78, 0.07], p);
+    ball(1, pink, [-0.5, -0.15, -s * 0.045], [0.52, 0.66, 0.05], p);
+    p.userData.s = s; g.ears.push(p);
+  }
+  // eyes + brows
+  g.brows = [];
+  for (const s of [1, -1]) {
+    ball(0.15, white, [2.0, 2.22, s * 0.66], [1, 1, 1], g);
+    const pu = ball(0.085, black, [2.1, 2.22, s * 0.72], [0.6, 1, 1], g); pu.userData.eye = true;
+    const lid = ball(0.155, mat, [2.0, 2.3, s * 0.66], [1.02, 0.05, 1.02], g); lid.userData.lid = true; (g.lids = g.lids || []).push(lid);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.3), mstd(0x555b69)); b.position.set(2.05, 2.46, s * 0.62); g.add(b); b.userData.s = s; g.brows.push(b);
+  }
+  // tusks
+  for (const s of [1, -1]) {
+    const t = new THREE.Mesh(new THREE.ConeGeometry(0.1, 1.05, 20), ivory); t.position.set(2.42, 1.62, s * 0.46); t.rotation.set(s * 0.22, 0, -1.15); g.add(t);
+  }
+  // trunk: chain of tapered segments, each hanging from the one above
+  g.segs = []; let parent = g; const n = 7, L = 0.27;
+  { const rb = ball(0.34, mat, [2.2, 1.92, 0], [1, 1.25, 1], g); rb.receiveShadow = false; }
+  for (let i = 0; i < n; i++) {
+    const seg = new THREE.Group(); seg.position.set(i === 0 ? 2.24 : 0, i === 0 ? 1.8 : -L, 0); parent.add(seg);
+    const r0 = 0.3 - i * 0.03, r1 = 0.3 - (i + 1) * 0.03;
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1 + 0.01, L + 0.02, 20), mat); c.position.y = -L / 2; seg.add(c);
+    ball(r1 + 0.012, mat, [0, -L, 0], [1, 1, 1], seg);
+    g.segs.push(seg); parent = seg;
+  }
+  g.tip = parent;
+  // tail
+  g.tail = new THREE.Group(); g.tail.position.set(-1.78, 2.0, 0); g.add(g.tail);
+  const tl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.035, 1.0, 10), mat); tl.position.y = -0.5; g.tail.add(tl);
+  ball(0.1, mstd(0x4a4f5c), [0, -1.05, 0], [0.8, 1.5, 0.8], g.tail);
+  // api
+  g.walk = (ph, amp = 0.5) => { [0, 1, 2, 3].forEach(i => { const q = (i === 0 || i === 3) ? 0 : Math.PI; g.legs[i].rotation.z = Math.sin(ph + q) * amp; g.legs[i].position.y = 1.3 + Math.max(0, Math.cos(ph + q)) * 0.05 * amp * 2; }); };
+  g.flap = (a, s0 = 0.35) => g.ears.forEach(e => { e.rotation.y = e.userData.s * (s0 + a); });
+  g.trunk = a => g.segs.forEach((s, i) => { const v = Array.isArray(a) ? a[Math.min(i, a.length - 1)] : a; s.rotation.z = v; });
+  g.mood = m => g.brows.forEach(b => { b.rotation.x = -b.userData.s * m; });       // m>0 angry
+  g.blink = v => g.lids.forEach(l => { l.scale.y = 0.05 + 0.95 * v; l.position.y = 2.3 - 0.15 * v; });  // v 0 open, 1 closed
+  g.trunk([0.12, 0.08, 0.08, 0.12, 0.16, 0.2, 0.24]); g.flap(0); g.mood(0); g.blink(0);
+  shadow(g); g.segs.forEach(s => s.traverse(m => { if (m.isMesh) m.receiveShadow = false; }));
+  return g;
+}
+
+// ---------- spiked iron fence along z, bars facing +-x. posts[i].section is the part between post i and i+1 ----------
+export function ironFence(len = 6, h = 1.7, np = 5) {
+  const iron = new THREE.MeshPhysicalMaterial({ color: 0x23272e, metalness: 0.9, roughness: 0.34, clearcoat: 0.3 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd9ae2c, metalness: 0.85, roughness: 0.28 });
+  const g = new THREE.Group(); g.posts = []; const dz = len / (np - 1);
+  for (let i = 0; i < np; i++) {
+    const p = new THREE.Group(); p.position.set(0, 0, -len / 2 + i * dz); g.add(p); g.posts.push(p);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.17, h + 0.5, 0.17), iron); post.position.y = (h - 0.5) / 2 + 0.05; p.add(post);
+    ball(0.1, gold, [0, h + 0.1, 0], [1, 1, 1], p);
+    if (i < np - 1) {
+      const s = new THREE.Group(); p.add(s); p.section = s;
+      for (const y of [0.4, h - 0.32]) s.add(box(0.06, 0.07, dz, iron, [0, y, dz / 2]));
+      const nb = Math.round(dz / 0.15);
+      for (let k = 1; k < nb; k++) {
+        const z = k * dz / nb;
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, h - 0.1, 10), iron); bar.position.set(0, (h - 0.1) / 2 + 0.05, z); s.add(bar);
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.14, 10), gold); tip.position.set(0, h + 0.07, z); s.add(tip);
+      }
+    }
+  }
+  shadow(g);
+  g.lean = (arr) => g.posts.forEach((p, i) => { p.rotation.z = -(arr[i] ?? 0); });
+  return g;
+}
+
+// ---------- electric fence: thin posts and wires, same structure as ironFence ----------
+export function electricFence(len = 6, h = 1.5, np = 5, wires = 4) {
+  const wood = mstd(0x8b6a43), wire = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, metalness: 0.7, roughness: 0.3 }), ins = mstd(0xf6c92b);
+  const g = new THREE.Group(); g.posts = []; const dz = len / (np - 1);
+  for (let i = 0; i < np; i++) {
+    const p = new THREE.Group(); p.position.set(0, 0, -len / 2 + i * dz); g.add(p); g.posts.push(p);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, h + 0.4, 12), wood); post.position.y = (h - 0.4) / 2 + 0.05; p.add(post);
+    for (let k = 0; k < wires; k++) { const y = 0.3 + (h - 0.3) * k / (wires - 1); ball(0.045, ins, [0.07, y, 0], [1, 1, 1], p); }
+    if (i < np - 1) {
+      const s = new THREE.Group(); p.add(s); p.section = s; s.wires = [];
+      for (let k = 0; k < wires; k++) { const y = 0.3 + (h - 0.3) * k / (wires - 1); const w = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, dz, 6), wire); w.rotation.x = Math.PI / 2; w.position.set(0.07, y, dz / 2); w.userData.y0 = y; s.add(w); s.wires.push(w); }
+    }
+  }
+  return shadow(g);
+}
+
+export function log(len = 1.9, r = 0.13) {
+  const bark = mstd(0x6b4a2b, { roughness: 0.95 }), cut = mstd(0xd9b98a);
+  const g = new THREE.Group();
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.05, len, 16), bark); c.rotation.x = Math.PI / 2; g.add(c);
+  for (const s of [1, -1]) { const d = new THREE.Mesh(new THREE.CircleGeometry(r * 1.02, 16), cut); d.position.z = s * len / 2 * 1.001; d.rotation.y = s > 0 ? 0 : Math.PI; g.add(d); }
+  return shadow(g);
+}
+
+// ---------- cow: front +x, feet on y=0 ----------
+export function cow() {
+  const white = mstd(0xf4f2ee), blk = mstd(0x1a1a1c), pink = mstd(0xe9a3a8), horn = mstd(0xeee6cf);
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.78, 0.72, 5, 0.22), white); body.position.set(0, 0.98, 0); g.add(body);
+  for (const [x, y, z, r] of [[-0.3, 1.2, 0.34, 0.2], [0.3, 0.95, 0.35, 0.17], [-0.1, 0.9, -0.35, 0.22], [0.4, 1.25, -0.33, 0.15]]) ball(r, blk, [x, y, z], [1, 1, 0.3], g);
+  const head = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.45, 0.42, 4, 0.12), white); head.position.set(0.95, 1.12, 0); g.add(head);
+  const snout = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.28, 0.36, 3, 0.08), pink); snout.position.set(1.2, 1.02, 0); g.add(snout);
+  for (const s of [1, -1]) {
+    ball(0.07, mstd(0xffffff, { roughness: 0.25 }), [1.12, 1.22, s * 0.2], [0.8, 1, 1], g); ball(0.04, blk, [1.17, 1.22, s * 0.22], [0.6, 1, 1], g);
+    const h = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.28, 10), horn); h.position.set(0.92, 1.42, s * 0.2); h.rotation.x = s * 0.5; g.add(h);
+    ball(0.1, white, [0.84, 1.28, s * 0.3], [1, 0.5, 1.2], g);
+  }
+  g.legs = [];
+  for (const [x, z] of [[0.5, 0.25], [0.5, -0.25], [-0.5, 0.25], [-0.5, -0.25]]) {
+    const p = new THREE.Group(); p.position.set(x, 0.62, z); g.add(p);
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.64, 0.14), white); l.position.y = -0.31; p.add(l);
+    const hoof = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.16), blk); hoof.position.y = -0.6; p.add(hoof); g.legs.push(p);
+  }
+  g.tail = new THREE.Group(); g.tail.position.set(-0.78, 1.18, 0); g.add(g.tail);
+  const tl = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.6, 6), white); tl.position.y = -0.3; g.tail.add(tl);
+  g.walk = (ph, amp = 0.5) => g.legs.forEach((l, i) => { l.rotation.z = Math.sin(ph + ((i === 0 || i === 3) ? 0 : Math.PI)) * amp; });
+  return shadow(g);
+}
+
+// ---------- flat-topped acacia ----------
+export function acacia(h = 3.2) {
+  const trunk = mstd(0x6e4e30), leaf = [mstd(0x5b8f3a), mstd(0x6aa044), mstd(0x4f8234)];
+  const g = new THREE.Group();
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, h, 10), trunk); t.position.y = h / 2; t.rotation.z = 0.06; g.add(t);
+  [[0, 0, 0, 1.5], [-0.9, -0.15, 0.3, 1.1], [0.95, -0.1, -0.2, 1.15]].forEach(([x, y, z, r], i) => ball(r, leaf[i], [x, h + y, z], [1, 0.3, 1], g));
+  return shadow(g);
+}
+
+// ---------- hanging beehive ----------
+export function beehive() {
+  const wood = mstd(0xf2e6c9), roof = mstd(0xb85c38), stripe = mstd(0xf2b705);
+  const g = new THREE.Group();
+  g.add(box(0.36, 0.4, 0.36, wood, [0, 0, 0]));
+  g.add(box(0.4, 0.05, 0.4, roof, [0, 0.24, 0]));
+  g.add(box(0.37, 0.07, 0.37, stripe, [0, -0.08, 0]));
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.05, 16), mstd(0x111111)); hole.position.set(0.185, -0.15, 0); hole.rotation.y = Math.PI / 2; g.add(hole);
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.35, 6), mstd(0x333333)); rope.position.y = 0.43; g.add(rope);
+  return shadow(g);
+}
+
+// ---------- swarm of bees circling a point; update(t) ----------
+export function bees(n = 30, R = 0.8, seed = 4) {
+  const r = rng(seed), y = mstd(0xf7c60f, { emissive: 0x6b4d00, emissiveIntensity: 0.4 }), k = mstd(0x111111);
+  const g = new THREE.Group(); const items = [];
+  for (let i = 0; i < n; i++) {
+    const b = new THREE.Group(); b.add(ball(0.035, y, [0, 0, 0], [1.4, 1, 1])); b.add(ball(0.03, k, [0.04, 0, 0], [0.8, 0.9, 0.9]));
+    const w = ball(0.03, mstd(0xffffff, { transparent: true, opacity: 0.6 }), [-0.005, 0.03, 0], [0.9, 0.1, 1.3]); b.add(w);
+    g.add(b); items.push({ b, a: r() * 6.28, rad: (0.25 + r() * 0.75) * R, sp: 1.5 + r() * 2.5, yy: (r() - 0.5) * R * 0.9, ph: r() * 6.28 });
+  }
+  g.update = t => items.forEach(({ b, a, rad, sp, yy, ph }) => {
+    const an = a + t * sp; b.position.set(Math.cos(an) * rad, yy + Math.sin(t * 5 + ph) * 0.06, Math.sin(an) * rad); b.rotation.y = -an;
+  });
+  g.update(0); return g;
+}
+
+// ---------- farm ground with a deep trench in the middle (trench runs along z) ----------
+export function trenchField(w = 9, d = 7, gap = 1.8, deep = 1.4) {
+  const grass = mstd(0x79a84b), soil = mstd(0x7a5636), g = new THREE.Group();
+  const side = (w - gap) / 2;
+  for (const s of [1, -1]) g.add(box(side, deep, d, grass, [s * (gap / 2 + side / 2), -deep / 2, 0]));
+  g.add(box(gap + 0.02, 0.1, d, soil, [0, -deep + 0.05, 0]));
+  for (const s of [1, -1]) g.add(box(0.02, deep, d, soil, [s * gap / 2, -deep / 2, 0]));
+  return shadow(g);
+}
