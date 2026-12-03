@@ -661,3 +661,93 @@ export function trenchField(w = 9, d = 7, gap = 1.8, deep = 1.4) {
   for (const s of [1, -1]) g.add(box(0.02, deep, d, soil, [s * gap / 2, -deep / 2, 0]));
   return shadow(g);
 }
+
+// ---------- video 3: bull, tank, truck, crate ----------
+export function bull({ coat = 0x6b3f26 } = {}) {
+  const fur = mstd(coat, { roughness: 0.85 }), dark = mstd(0x2a1810, { roughness: 0.9 }), horn = mstd(0xf1e8cf, { roughness: 0.35 }), white = mstd(0xffffff, { roughness: 0.2 }), black = mstd(0x101114, { roughness: 0.2 }), nose = mstd(0xd9a0a6), gold = mstd(0xd9b44a, { metalness: 1, roughness: 0.25 });
+  const g = new THREE.Group();
+  ball(1, fur, [0, 1.15, 0], [1.25, 0.72, 0.62], g);         // body
+  ball(1, fur, [0.75, 1.5, 0], [0.55, 0.5, 0.52], g);          // shoulder hump
+  ball(1, fur, [-0.85, 1.1, 0], [0.55, 0.6, 0.55], g);         // rump
+  g.head = new THREE.Group(); g.head.position.set(1.28, 1.35, 0); g.add(g.head);
+  ball(1, fur, [0.2, 0, 0], [0.42, 0.38, 0.36], g.head);       // skull
+  ball(1, dark, [0.52, -0.1, 0], [0.26, 0.2, 0.26], g.head);   // muzzle
+  ball(0.05, nose, [0.7, -0.08, 0.09], [0.6, 1, 1], g.head); ball(0.05, nose, [0.7, -0.08, -0.09], [0.6, 1, 1], g.head);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.014, 8, 20), gold); ring.position.set(0.76, -0.17, 0); ring.rotation.y = Math.PI / 2; g.head.add(ring);
+  g.brows = [];
+  for (const s of [1, -1]) {
+    ball(0.09, white, [0.38, 0.1, s * 0.22], [0.8, 1, 1], g.head); ball(0.05, black, [0.44, 0.1, s * 0.235], [0.6, 1, 1], g.head);
+    const br = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 0.05), black); br.position.set(0.4, 0.2, s * 0.22); br.rotation.x = s * -0.35; g.head.add(br); g.brows.push(br);
+    ball(0.1, fur, [0.05, 0.05, s * 0.4], [1, 0.5, 1.3], g.head); // ear
+    const hg = new THREE.Group(); hg.position.set(0.1, 0.2, s * 0.3); hg.rotation.x = s * 1.1; g.head.add(hg);
+    const g1 = new THREE.ConeGeometry(0.075, 0.5, 14); g1.translate(0, 0.25, 0); hg.add(new THREE.Mesh(g1, horn));
+    const tg = new THREE.Group(); tg.position.y = 0.48; tg.rotation.x = -s * 1.0; hg.add(tg);
+    const g2 = new THREE.ConeGeometry(0.052, 0.36, 14); g2.translate(0, 0.18, 0); tg.add(new THREE.Mesh(g2, horn));
+    if (s === 1) g.hornR = hg;
+  }
+  g.legs = [];
+  for (const [x, z] of [[0.75, 0.3], [0.75, -0.3], [-0.8, 0.3], [-0.8, -0.3]]) {
+    const p = new THREE.Group(); p.position.set(x, 0.85, z); g.add(p);
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.075, 0.8, 14), fur); l.position.y = -0.4; p.add(l);
+    const hoof = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.09, 0.17), dark); hoof.position.y = -0.82; p.add(hoof); g.legs.push(p);
+  }
+  g.tail = new THREE.Group(); g.tail.position.set(-1.25, 1.35, 0); g.add(g.tail);
+  const tl = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.8, 8), fur); tl.position.y = -0.4; g.tail.add(tl); ball(0.09, dark, [0, -0.85, 0], [1, 1.6, 1], g.tail);
+  g.walk = (ph, amp = 0.6) => g.legs.forEach((l, i) => { l.rotation.z = Math.sin(ph + ((i === 0 || i === 3) ? 0 : Math.PI)) * amp; });
+  g.lower = (a) => { g.head.rotation.z = -a; };   // head dips toward the ground when a > 0
+  g.mood = (m) => g.brows.forEach((b, i) => { b.rotation.x = (i ? -1 : 1) * -0.35 * m - (i ? -1 : 1) * 0.05; });
+  return shadow(g);
+}
+export function tank() {
+  const olive = new THREE.MeshPhysicalMaterial({ color: 0x5d6b3a, metalness: 0.5, roughness: 0.45, clearcoat: 0.2 });
+  const oliveD = new THREE.MeshPhysicalMaterial({ color: 0x4a5630, metalness: 0.5, roughness: 0.5 });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x1f2021, roughness: 0.9 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x8c9096, metalness: 1, roughness: 0.35 });
+  const g = new THREE.Group();
+  const hull = new THREE.Mesh(new RoundedBoxGeometry(6.4, 1.0, 3.0, 4, 0.14), olive); hull.position.set(0, 1.05, 0); g.add(hull);
+  const nose = new THREE.Mesh(new RoundedBoxGeometry(1.6, 0.8, 2.9, 4, 0.12), olive); nose.position.set(3.2, 1.0, 0); nose.rotation.z = -0.5; g.add(nose);
+  g.armor = new THREE.Group(); g.add(g.armor);
+  for (const z of [1.2, -1.2]) { const sk = new THREE.Mesh(new RoundedBoxGeometry(5.6, 0.55, 0.12, 3, 0.04), oliveD); sk.position.set(-0.1, 0.9, z * 1.28); g.armor.add(sk); }
+  g.tracks = [];
+  for (const z of [1.55, -1.55]) {
+    const tr = new THREE.Mesh(new RoundedBoxGeometry(6.8, 0.8, 0.7, 5, 0.3), rubber); tr.position.set(0, 0.45, z); g.add(tr);
+    for (let i = 0; i < 6; i++) {
+      const w = new THREE.Group(); w.position.set(-2.6 + i * 1.04, 0.45, z * 1.08);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.14, 24), steel); rim.rotation.x = Math.PI / 2; w.add(rim);
+      const bolt = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.16), oliveD); w.add(bolt); g.tracks.push(w); g.add(w);
+    }
+  }
+  g.turret = new THREE.Group(); g.turret.position.set(0.3, 1.55, 0); g.add(g.turret);
+  const tb = new THREE.Mesh(new RoundedBoxGeometry(2.6, 0.8, 2.2, 5, 0.28), olive); tb.position.y = 0.38; g.turret.add(tb);
+  const hatch = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.16, 20), oliveD); hatch.position.set(-0.5, 0.86, 0.3); g.turret.add(hatch);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 3.6, 20), steel); barrel.rotation.z = Math.PI / 2; barrel.position.set(2.7, 0.45, 0); g.turret.add(barrel);
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 20), steel); tip.rotation.z = Math.PI / 2; tip.position.set(4.4, 0.45, 0); g.turret.add(tip);
+  const mg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 10), steel); mg.rotation.z = Math.PI / 2; mg.position.set(1.4, 0.95, 0.5); g.turret.add(mg);
+  g.roll = (d) => g.tracks.forEach(w => { w.rotation.z = -d / 0.34; });
+  return shadow(g);
+}
+export function truck(color = 0x3b82d6) {
+  const paint = new THREE.MeshPhysicalMaterial({ color, metalness: 0.5, roughness: 0.35, clearcoat: 0.8 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x8fc8f5, metalness: 0.2, roughness: 0.06, clearcoat: 1 });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.9 });
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, metalness: 1, roughness: 0.18 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0xb08a58, roughness: 0.8 });
+  const lamp = new THREE.MeshStandardMaterial({ color: 0xfff3c8, emissive: 0xffe8a0, emissiveIntensity: 2.2 });
+  const g = new THREE.Group();
+  const chassis = new THREE.Mesh(new RoundedBoxGeometry(4.6, 0.4, 1.8, 4, 0.1), rubber); chassis.position.set(-0.3, 0.55, 0); g.add(chassis);
+  const cab = new THREE.Mesh(new RoundedBoxGeometry(1.5, 1.2, 1.7, 5, 0.2), paint); cab.position.set(1.35, 1.2, 0); g.add(cab);
+  const win = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.55, 1.5, 3, 0.08), glass); win.position.set(2.06, 1.45, 0); g.add(win);
+  const hood = new THREE.Mesh(new RoundedBoxGeometry(0.7, 0.55, 1.7, 4, 0.12), paint); hood.position.set(2.3, 0.95, 0); g.add(hood);
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.14, 1.8), wood); bed.position.set(-1.1, 0.82, 0); g.add(bed);
+  for (const z of [0.9, -0.9]) g.add(box(2.8, 0.5, 0.1, wood, [-1.1, 1.1, z])); g.add(box(0.1, 0.5, 1.8, wood, [-2.5, 1.1, 0]));
+  for (const x of [1.4, -1.6]) for (const z of [0.95, -0.95]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 28), rubber); w.rotation.x = Math.PI / 2; w.position.set(x, 0.42, z); g.add(w);
+    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.32, 18), chrome); h.rotation.x = Math.PI / 2; h.position.set(x, 0.42, z); g.add(h);
+  }
+  for (const z of [0.6, -0.6]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 14), lamp); l.scale.set(0.5, 1, 1.3); l.position.set(2.66, 0.98, z); g.add(l); }
+  return shadow(g);
+}
+export function crate(s = 0.8, color = 0xb08a58) {
+  const m = new THREE.Mesh(new RoundedBoxGeometry(s, s, s, 3, 0.04), new THREE.MeshStandardMaterial({ color, roughness: 0.8 }));
+  m.position.y = s / 2; return shadow(m);
+}

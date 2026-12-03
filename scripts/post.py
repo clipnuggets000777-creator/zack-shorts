@@ -109,31 +109,39 @@ def steps(t0, t1, every, g0, g1):
     while t < t1:
         k = (t - t0) / max(1e-9, t1 - t0); thud(t, g0 + (g1 - g0) * k, 60, 0.18); t += every
 
-# cuts: a short whoosh at every shot change (the "Tapi" dip to black at 12.31 gets a riser and a hit instead)
+# cuts: a short whoosh at every shot change (the "Tapi" dip to black at 20.0 gets a riser and a hit instead)
 for b in BOUNDS[1:]:
-    if abs(b - 12.31) > 0.2: whoosh(b - 0.18, 0.32, 0.3)
+    if abs(b - 20.0) > 0.2: whoosh(b - 0.18, 0.32, 0.3)
 T = lambda shot, local: BOUNDS[shot - 1] + local
 E = lambda shot: BOUNDS[shot] if shot < len(BOUNDS) else DUR
-thud(T(4, 0.9), 0.5, 80, 0.2)                                 # 4  man bounces off
-thud(T(5, 0.5), 0.7, 70, 0.25); thud(T(6, 0.9), 0.6, 75, 0.25); clang(T(6, 0.9), 0.3, 520)  # 5-6 cow, car stopped
-rise(10.9, 12.28, 0.5); boom(12.31, 0.8)                      # 7  "Tapi"
-thud(T(9, 1.0), 0.7, 55, 0.4)                                 # 9  seesaw tips
-trumpet(T(10, 0.2), 1.2, 0.45); thud(T(10, 1.5), 0.8, 55, 0.3)  # 10 trumpet and stomp
-steps(T(11, 0.1), E(11) - 0.2, 0.28, 0.35, 0.7); flyby(T(11, 0.2), E(11), 0.25)  # 11 charge
-steps(T(12, 0.0), E(12), 0.25, 0.7, 0.9); rise(T(12, 0.0), E(12), 0.3)           # 12 charge head-on
-flyby(T(13, 0.0), T(13, 2.4), 0.5); rise(T(13, 0.0), E(13) - 0.2, 0.3)           # 13 car at 50 km/h
-rise(T(14, 0.0), E(14), 0.25)                                 # 14 weak point
-scrape(T(15, 0.5), 1.0, 0.4); thud(T(15, 0.75), 0.9, 50, 0.4); crack(T(15, 0.75), 0.6)  # 15 post uprooted
-clang(T(16, 0.55), 0.6, 450); crack(T(16, 0.55), 0.6)         # 16 joint pops
-boom(T(17, 0.7), 0.9); clang(T(17, 0.7), 0.6, 300); scrape(T(17, 0.7), 0.9, 0.3)  # 17 fence topples
-ping(T(18, 0.3), 0.4)                                         # 18 idea
-creak(T(20, 0.1), 3.0, 0.45); crack(T(20, 3.1), 0.7); clang(T(20, 3.1), 0.5, 350)  # 20 push until it gives
-thud(T(22, 0.8), 0.5, 100, 0.2)                               # 22 log on wires
-zap(T(25, 0.3), 0.6); sizzle(T(25, 0.3), T(25, 1.0), 0.3)     # 25 shock
-swarm(T(26, 0.0), E(27) - 0.2, 0.3); trumpet(T(27, 0.4), 0.9, 0.35)  # 26-27 bees, elephant flees
-boom(T(29, 0.45), 1.0); crack(T(29, 0.45), 0.8); clang(T(29, 0.45), 0.6, 320); scrape(T(29, 0.5), 1.0, 0.3)  # 29 "Tidak."
-steps(T(30, 0.3), E(30) - 0.3, 0.7, 0.35, 0.15)               # 30 strolls away
-thud(T(30, 0.1), 0.3, 50, 0.9)                                # low tail
+steps(T(3, 0.0), E(3), 0.28, 0.35, 0.7); flyby(T(3, 0.2), E(3), 0.25)              # 3  charge
+clang(T(4, 0.9), 0.5, 520); crack(T(4, 0.9), 0.5)                                    # 4  horn into the car
+steps(T(5, 0.0), E(5), 0.25, 0.5, 0.9); flyby(T(5, 0.3), E(5), 0.3)                 # 5  head-on run
+thud(T(6, 0.6), 0.8, 70, 0.25); clang(T(6, 0.6), 0.5, 480)                           # 6  car dented
+crack(T(7, 0.95), 0.6); scrape(T(7, 0.9), 1.0, 0.35)                                 # 7  fence falls
+thud(T(8, 0.45), 0.7, 70, 0.25); scrape(T(8, 0.6), 1.8, 0.3)                         # 8  truck pushed
+rise(18.4, 20.05, 0.5); boom(20.2, 0.9)                                              # 9  "Tapi"
+rise(T(9, 0.2), E(9) - 0.5, 0.18)                                                    # 9  engine rumble builds
+ping(T(10, 1.0), 0.35); thud(T(10, 0.25), 0.8, 50, 0.4)                              # 10 scale: 60 ton
+thud(T(11, 0.35), 0.9, 50, 0.45); creak(T(11, 0.3), 1.0, 0.3)                        # 11 seesaw drops
+steps(T(12, 0.0), E(12), 0.25, 0.6, 0.9); rise(T(12, 0.0), E(12), 0.3)               # 12 bull force rings
+flyby(T(13, 0.0), T(13, 2.0), 0.45); rise(T(13, 0.0), E(13) - 0.2, 0.3)              # 13 car rings
+steps(T(14, 0.0), E(14), 0.55, 0.6, 0.6)                                             # 14 tank crawls
+rise(T(15, 0.0), E(15), 0.4); thud(T(15, 0.2), 0.9, 45, 0.5)                         # 15 giant rings
+ping(T(16, 1.0), 0.3)                                                                # 16 glint on the armor
+crack(T(17, 0.8), 0.7); clang(T(17, 0.8), 0.7, 430)                                  # 17 horn snaps
+boom(T(18, 0.7), 0.7); thud(T(18, 0.7), 0.7, 60, 0.3); scrape(T(18, 0.9), 1.0, 0.25)  # 18 bounce
+thud(T(19, 0.2), 0.7, 45, 0.5)                                                       # 19 weight
+scrape(T(20, 0.3), 1.8, 0.25); creak(T(20, 2.8), 1.6, 0.35); thud(T(20, 3.3), 0.4, 80, 0.2)  # 20 crate slides, tank stays
+steps(T(21, 0.0), E(21), 0.22, 0.5, 0.9); flyby(T(21, 0.2), E(21), 0.3)              # 21 speed
+boom(T(22, 1.4), 0.9); crack(T(22, 1.4), 0.6); scrape(T(22, 1.5), 1.4, 0.35)         # 22 car crushed
+rise(T(23, 0.0), E(23) - 0.3, 0.2)                                                   # 23 armor orbit
+for dt in (0.6, 2.5):
+    boom(T(24, dt), 0.6); thud(T(24, dt), 0.6, 60, 0.3); clang(T(24, dt + 0.35), 0.7, 380); crack(T(24, dt + 0.35), 0.6)  # 24 cannon x2
+rise(T(25, 0.0), E(25) - 0.2, 0.25)                                                  # 25 back to the opening frame
+boom(T(26, 0.75), 1.0); crack(T(26, 0.75), 0.8); clang(T(26, 0.75), 0.6, 300); scrape(T(26, 0.8), 0.9, 0.3)  # 26 "Tidak."
+thud(T(27, 0.1), 0.4, 60, 0.4)                                                       # 27 dazed
+steps(T(28, 0.0), E(28) - 0.3, 0.6, 0.5, 0.2); thud(T(28, 0.1), 0.3, 45, 1.0)        # 28 tank rolls on
 
 # ---------------- quiet music: a slow tense pad ----------------
 tt = np.arange(N) / SR
