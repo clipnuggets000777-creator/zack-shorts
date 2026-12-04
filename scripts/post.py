@@ -109,39 +109,37 @@ def steps(t0, t1, every, g0, g1):
     while t < t1:
         k = (t - t0) / max(1e-9, t1 - t0); thud(t, g0 + (g1 - g0) * k, 60, 0.18); t += every
 
-# cuts: a short whoosh at every shot change (the "Tapi" dip to black at 20.0 gets a riser and a hit instead)
+# cuts: a short whoosh at every shot change (the "Tapi" dip to black gets a riser and a hit instead)
+TAPI = 7.14
 for b in BOUNDS[1:]:
-    if abs(b - 20.0) > 0.2: whoosh(b - 0.18, 0.32, 0.3)
+    if abs(b - TAPI) > 0.2: whoosh(b - 0.18, 0.32, 0.3)
 T = lambda shot, local: BOUNDS[shot - 1] + local
 E = lambda shot: BOUNDS[shot] if shot < len(BOUNDS) else DUR
-steps(T(3, 0.0), E(3), 0.28, 0.35, 0.7); flyby(T(3, 0.2), E(3), 0.25)              # 3  charge
-clang(T(4, 0.9), 0.5, 520); crack(T(4, 0.9), 0.5)                                    # 4  horn into the car
-steps(T(5, 0.0), E(5), 0.25, 0.5, 0.9); flyby(T(5, 0.3), E(5), 0.3)                 # 5  head-on run
-thud(T(6, 0.6), 0.8, 70, 0.25); clang(T(6, 0.6), 0.5, 480)                           # 6  car dented
-crack(T(7, 0.95), 0.6); scrape(T(7, 0.9), 1.0, 0.35)                                 # 7  fence falls
-thud(T(8, 0.45), 0.7, 70, 0.25); scrape(T(8, 0.6), 1.8, 0.3)                         # 8  truck pushed
-rise(18.4, 20.05, 0.5); boom(20.2, 0.9)                                              # 9  "Tapi"
-rise(T(9, 0.2), E(9) - 0.5, 0.18)                                                    # 9  engine rumble builds
-ping(T(10, 1.0), 0.35); thud(T(10, 0.25), 0.8, 50, 0.4)                              # 10 scale: 60 ton
-thud(T(11, 0.35), 0.9, 50, 0.45); creak(T(11, 0.3), 1.0, 0.3)                        # 11 seesaw drops
-steps(T(12, 0.0), E(12), 0.25, 0.6, 0.9); rise(T(12, 0.0), E(12), 0.3)               # 12 bull force rings
-flyby(T(13, 0.0), T(13, 2.0), 0.45); rise(T(13, 0.0), E(13) - 0.2, 0.3)              # 13 car rings
-steps(T(14, 0.0), E(14), 0.55, 0.6, 0.6)                                             # 14 tank crawls
-rise(T(15, 0.0), E(15), 0.4); thud(T(15, 0.2), 0.9, 45, 0.5)                         # 15 giant rings
-ping(T(16, 1.0), 0.3)                                                                # 16 glint on the armor
-crack(T(17, 0.8), 0.7); clang(T(17, 0.8), 0.7, 430)                                  # 17 horn snaps
-boom(T(18, 0.7), 0.7); thud(T(18, 0.7), 0.7, 60, 0.3); scrape(T(18, 0.9), 1.0, 0.25)  # 18 bounce
-thud(T(19, 0.2), 0.7, 45, 0.5)                                                       # 19 weight
-scrape(T(20, 0.3), 1.8, 0.25); creak(T(20, 2.8), 1.6, 0.35); thud(T(20, 3.3), 0.4, 80, 0.2)  # 20 crate slides, tank stays
-steps(T(21, 0.0), E(21), 0.22, 0.5, 0.9); flyby(T(21, 0.2), E(21), 0.3)              # 21 speed
-boom(T(22, 1.4), 0.9); crack(T(22, 1.4), 0.6); scrape(T(22, 1.5), 1.4, 0.35)         # 22 car crushed
-rise(T(23, 0.0), E(23) - 0.3, 0.2)                                                   # 23 armor orbit
-for dt in (0.6, 2.5):
-    boom(T(24, dt), 0.6); thud(T(24, dt), 0.6, 60, 0.3); clang(T(24, dt + 0.35), 0.7, 380); crack(T(24, dt + 0.35), 0.6)  # 24 cannon x2
-rise(T(25, 0.0), E(25) - 0.2, 0.25)                                                  # 25 back to the opening frame
-boom(T(26, 0.75), 1.0); crack(T(26, 0.75), 0.8); clang(T(26, 0.75), 0.6, 300); scrape(T(26, 0.8), 0.9, 0.3)  # 26 "Tidak."
-thud(T(27, 0.1), 0.4, 60, 0.4)                                                       # 27 dazed
-steps(T(28, 0.0), E(28) - 0.3, 0.6, 0.5, 0.2); thud(T(28, 0.1), 0.3, 45, 1.0)        # 28 tank rolls on
+flyby(T(1, 0.2), E(1) - 0.1, 0.35); ping(T(1, 2.3), 0.2)                                  # 1  incoming marble
+for dt in (0.14, 0.71, 1.28): clang(T(2, dt), 0.22, 760)                                  # 2  knocking on the helmet
+ping(T(3, 0.5), 0.22)                                                                     # 3  1.6 cm
+rise(5.5, TAPI, 0.45); boom(TAPI + 0.06, 0.85)                                            # "Tapi"
+click(T(4, 1.05), 0.5); clang(T(4, 1.05), 0.2, 900); thud(T(4, 2.15), 0.6, 80, 0.2)       # 4  pebble, red cross
+flyby(T(5, 0.0), T(5, 2.2), 0.45); ping(T(5, 1.6), 0.35)                                  # 5  20 km/s
+flyby(T(6, 0.1), E(6), 0.4); rise(T(6, 0.1), T(6, 1.7), 0.2)                              # 6  car speeds up
+boom(T(7, 0.8), 0.9); crack(T(7, 0.8), 0.7); clang(T(7, 0.8), 0.5, 330); glass(T(7, 0.85), 0.35)  # 7  crash
+rise(T(8, 0.0), E(8) - 0.1, 0.35); steps(T(8, 0.2), E(8) - 0.3, 0.55, 0.25, 0.6)          # 8  energy gathers
+rise(T(9, 0.2), E(9), 0.3); ping(T(9, 0.6), 0.3)                                          # 9  marble sized
+whoosh(T(10, 0.5), 0.5, 0.3); flyby(T(10, 1.4), E(10) + 0.2, 0.4)                         # 10 grain fired
+zap(T(11, 0.25), 0.6); clang(T(11, 0.25), 0.65, 900); crack(T(11, 0.25), 0.7); sizzle(T(11, 0.3), T(11, 2.0), 0.18)  # 11 plate holed
+ping(T(12, 1.35), 0.3)                                                                    # 12 almost no air
+flyby(T(13, 0.0), T(13, 0.7), 0.4); boom(T(13, 0.7), 0.8); clang(T(13, 0.7), 0.7, 520); crack(T(13, 0.7), 0.6)  # 13 helmet holed
+thud(T(14, 0.5), 0.35, 55, 0.6)                                                           # 14 Earth
+ping(T(15, 0.5), 0.3)                                                                     # 15 100 km
+sizzle(T(16, 0.3), E(16), 0.25); rise(T(16, 0.2), E(16), 0.3); flyby(T(16, 0.5), E(16), 0.3)  # 16 heating
+flyby(T(17, 0.0), T(17, 1.1), 0.45); boom(T(17, 1.1), 0.4); sizzle(T(17, 0.2), E(17), 0.2)  # 17 blazing
+whoosh(T(18, 0.15), 1.3, 0.3, up=False); ping(T(18, 0.9), 0.3)                            # 18 shooting star
+sizzle(T(19, 0.1), T(19, 2.2), 0.2); ping(T(19, 2.2), 0.25)                               # 19 burnt away
+flyby(T(20, 0.0), T(20, 1.2), 0.3); whoosh(T(20, 1.2), 1.4, 0.2, up=False)                # 20 slowing
+buzz_down(T(21, 0.2), 1.6, 0.2); ping(T(21, 2.0), 0.3)                                    # 21 gauge drops
+clang(T(22, 0.75), 0.7, 640); thud(T(22, 0.75), 0.45, 90, 0.15)                           # 22 TING
+whoosh(T(23, 0.35), 0.9, 0.18); rise(T(23, 2.0), E(23), 0.25)                             # 23 helmet off
+flyby(T(24, 0.2), T(24, 1.25), 0.35); boom(T(24, 1.25), 0.6); sizzle(T(24, 1.25), T(24, 2.1), 0.2); ping(T(24, 1.5), 0.3)  # 24 air shield
 
 # ---------------- quiet music: a slow tense pad ----------------
 tt = np.arange(N) / SR
