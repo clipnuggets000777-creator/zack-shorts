@@ -110,36 +110,40 @@ def steps(t0, t1, every, g0, g1):
         k = (t - t0) / max(1e-9, t1 - t0); thud(t, g0 + (g1 - g0) * k, 60, 0.18); t += every
 
 # cuts: a short whoosh at every shot change (the "Tapi" dip to black gets a riser and a hit instead)
-TAPI = 7.14
+TAPI = 6.55
 for b in BOUNDS[1:]:
     if abs(b - TAPI) > 0.2: whoosh(b - 0.18, 0.32, 0.3)
 T = lambda shot, local: BOUNDS[shot - 1] + local
 E = lambda shot: BOUNDS[shot] if shot < len(BOUNDS) else DUR
-flyby(T(1, 0.2), E(1) - 0.1, 0.35); ping(T(1, 2.3), 0.2)                                  # 1  incoming marble
-for dt in (0.14, 0.71, 1.28): clang(T(2, dt), 0.22, 760)                                  # 2  knocking on the helmet
-ping(T(3, 0.5), 0.22)                                                                     # 3  1.6 cm
-rise(5.5, TAPI, 0.45); boom(TAPI + 0.06, 0.85)                                            # "Tapi"
-click(T(4, 1.05), 0.5); clang(T(4, 1.05), 0.2, 900); thud(T(4, 2.15), 0.6, 80, 0.2)       # 4  pebble, red cross
-flyby(T(5, 0.0), T(5, 2.2), 0.45); ping(T(5, 1.6), 0.35)                                  # 5  20 km/s
-flyby(T(6, 0.1), E(6), 0.4); rise(T(6, 0.1), T(6, 1.7), 0.2)                              # 6  car speeds up
-boom(T(7, 0.8), 0.9); crack(T(7, 0.8), 0.7); clang(T(7, 0.8), 0.5, 330); glass(T(7, 0.85), 0.35)  # 7  crash
-rise(T(8, 0.0), E(8) - 0.1, 0.35); steps(T(8, 0.2), E(8) - 0.3, 0.55, 0.25, 0.6)          # 8  energy gathers
-rise(T(9, 0.2), E(9), 0.3); ping(T(9, 0.6), 0.3)                                          # 9  marble sized
-whoosh(T(10, 0.5), 0.5, 0.3); flyby(T(10, 1.4), E(10) + 0.2, 0.4)                         # 10 grain fired
-zap(T(11, 0.25), 0.6); clang(T(11, 0.25), 0.65, 900); crack(T(11, 0.25), 0.7); sizzle(T(11, 0.3), T(11, 2.0), 0.18)  # 11 plate holed
-ping(T(12, 1.35), 0.3)                                                                    # 12 almost no air
-flyby(T(13, 0.0), T(13, 0.7), 0.4); boom(T(13, 0.7), 0.8); clang(T(13, 0.7), 0.7, 520); crack(T(13, 0.7), 0.6)  # 13 helmet holed
-thud(T(14, 0.5), 0.35, 55, 0.6)                                                           # 14 Earth
-ping(T(15, 0.5), 0.3)                                                                     # 15 100 km
-sizzle(T(16, 0.3), E(16), 0.25); rise(T(16, 0.2), E(16), 0.3); flyby(T(16, 0.5), E(16), 0.3)  # 16 heating
-flyby(T(17, 0.0), T(17, 1.1), 0.45); boom(T(17, 1.1), 0.4); sizzle(T(17, 0.2), E(17), 0.2)  # 17 blazing
-whoosh(T(18, 0.15), 1.3, 0.3, up=False); ping(T(18, 0.9), 0.3)                            # 18 shooting star
-sizzle(T(19, 0.1), T(19, 2.2), 0.2); ping(T(19, 2.2), 0.25)                               # 19 burnt away
-flyby(T(20, 0.0), T(20, 1.2), 0.3); whoosh(T(20, 1.2), 1.4, 0.2, up=False)                # 20 slowing
-buzz_down(T(21, 0.2), 1.6, 0.2); ping(T(21, 2.0), 0.3)                                    # 21 gauge drops
-clang(T(22, 0.75), 0.7, 640); thud(T(22, 0.75), 0.45, 90, 0.15)                           # 22 TING
-whoosh(T(23, 0.35), 0.9, 0.18); rise(T(23, 2.0), E(23), 0.25)                             # 23 helmet off
-flyby(T(24, 0.2), T(24, 1.25), 0.35); boom(T(24, 1.25), 0.6); sizzle(T(24, 1.25), T(24, 2.1), 0.2); ping(T(24, 1.5), 0.3)  # 24 air shield
+rise(T(1, 0.7), T(1, 2.6), 0.3); ping(T(1, 2.4), 0.3)                                     # 1  tilt up to floor 10
+ping(T(2, 0.4), 0.2)                                                                      # 2
+for dt in (0.03, 0.55): thud(T(3, dt), 0.3, 70, 0.2)                                      # 3  bouncing
+rise(4.9, TAPI, 0.45); boom(TAPI + 0.04, 0.8)                                             # "Tapi"
+flyby(T(4, 0.2), T(4, 0.9), 0.3); thud(T(4, 0.9), 0.85, 60, 0.4); crack(T(4, 0.9), 0.35); thud(T(4, 1.75), 0.5, 80, 0.2)  # 4 crate, cross
+rise(T(5, 0.3), T(5, 2.0), 0.25); ping(T(5, 1.7), 0.3)                                    # 5  30 m
+flyby(T(6, 0.0), E(6), 0.5)                                                               # 6  falling
+flyby(T(7, 0.0), E(7), 0.55); rise(T(7, 0.0), T(7, 1.5), 0.25); ping(T(7, 1.5), 0.35)     # 7  85 km/h
+flyby(T(8, 0.1), E(8), 0.4)                                                               # 8  car
+thud(T(9, 0.3), 0.4, 55, 0.5)                                                             # 9  freeze
+ping(T(10, 0.95), 0.35); rise(T(10, 1.0), E(10), 0.3)                                     # 10 must reach zero
+ping(T(11, 1.55), 0.35)                                                                   # 11 20 cm
+whoosh(T(12, 0.1), 0.5, 0.35, up=False); thud(T(12, 0.6), 0.75, 65, 0.4)                  # 12 flattening
+flyby(T(13, 0.15), T(13, 0.75), 0.4); boom(T(13, 0.75), 0.8)                              # 13 dummy lands
+clang(T(14, 0.9), 0.45, 720); thud(T(14, 1.0), 0.3, 75, 0.25); ping(T(14, 1.35), 0.3)     # 14 two balls
+rise(T(15, 0.9), T(15, 2.2), 0.3); thud(T(15, 2.2), 0.4, 60, 0.3); ping(T(15, 2.4), 0.25)  # 15 force arrows
+ping(T(16, 0.5), 0.2)                                                                     # 16 stunt set
+whoosh(T(17, 0.0), 1.3, 0.35)                                                             # 17 inflating
+thud(T(18, 0.55), 0.55, 55, 0.5)                                                          # 18 landing
+for k, dt in enumerate((0.6, 1.15, 1.8, 2.5)): whoosh(T(18, dt), 0.55, 0.28 - 0.04 * k, up=False)   # air vents
+buzz_down(T(19, 0.1), 2.0, 0.18); ping(T(19, 2.25), 0.25)                                 # 19 slowing
+whoosh(T(20, 0.1), 1.2, 0.2); ping(T(20, 1.6), 0.3)                                       # 20 rescue cushion
+rise(T(21, 0.1), T(21, 1.2), 0.25); ping(T(21, 1.0), 0.35)                                # 21 16 m
+rise(T(22, 0.2), T(22, 1.2), 0.25); ping(T(22, 1.05), 0.3)                                # 22 floors 5 and 10
+thud(T(23, 0.9), 0.6, 80, 0.25)                                                           # 23 cross
+for i in range(6): click(T(24, 0.18 + 0.37 * i), 0.35)                                    # 24 steps on stairs
+sizzle(T(24, 0.0), E(24), 0.12)
+ping(T(25, 0.5), 0.2); sizzle(T(25, 0.0), E(25), 0.08)                                    # 25 waiting at the window
+thud(T(26, 0.05), 0.35, 55, 0.6); ping(T(26, 2.3), 0.3)                                   # 26 payoff
 
 # ---------------- quiet music: a slow tense pad ----------------
 tt = np.arange(N) / SR
