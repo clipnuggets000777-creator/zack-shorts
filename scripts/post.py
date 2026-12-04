@@ -122,40 +122,54 @@ def whalecall(t, d=1.8, g=0.35, f0=190):
         i = int(dt * SR); y = y + a * np.concatenate([np.zeros(i), y[:-i]])
     put(t, y / np.abs(y).max(), g)
 
+def skitter(t0, t1, g=0.22, rate=38):  # many tiny feet
+    t = t0
+    while t < t1:
+        m = int(0.018 * SR); y = noise(m) * env(m, 0.0004, 0.003); y = y - lp(y, 2800); k = min(1, (t - t0) / 0.2, (t1 - t) / 0.2)
+        put(t, y / (np.abs(y).max() + 1e-9), g * max(0, k) * rng.uniform(0.3, 1)); t += rng.exponential(1 / rate)
+def horn(t, d=0.45, g=0.35):
+    n = int(d * SR); tt = np.arange(n) / SR; y = np.sign(np.sin(2 * np.pi * 392 * tt)) + np.sign(np.sin(2 * np.pi * 494 * tt))
+    y = lp(y, 2500) * np.minimum(1, tt / 0.01) * np.minimum(1, (d - tt) / 0.06); put(t, y / np.abs(y).max(), g)
+def roll(t0, t1, g=0.3):  # tyres rolling
+    n = int((t1 - t0) * SR); tt = np.arange(n) / SR; y = lp(noise(n), 260) * (0.8 + 0.2 * np.sin(2 * np.pi * 7 * tt)) * np.minimum(1, tt / 0.3) * np.minimum(1, (t1 - t0 - tt) / 0.25); put(t0, y / (np.abs(y).max() + 1e-9), g)
+
 # cuts: a short whoosh at every shot change (the "Tapi" dip to black gets a riser and a hit instead)
-TAPI = 7.9
+TAPI = 26.03
 for b in BOUNDS[1:]:
-    if abs(b - TAPI) > 0.2: whoosh(b - 0.18, 0.32, 0.28)
+    if abs(b - TAPI) > 0.3: whoosh(b - 0.18, 0.32, 0.27)
 T = lambda shot, local: BOUNDS[shot - 1] + local
 E = lambda shot: BOUNDS[shot] if shot < len(BOUNDS) else DUR
-ping(T(1, 1.4), 0.2)                                                                      # 1  balloons
-boom(T(2, 0.12), 0.5); whalecall(T(2, 0.6), 1.5, 0.28, 240)                               # 2  a whale
-rise(6.4, TAPI - 0.05, 0.42); boom(TAPI + 0.04, 0.75)                                     # "Tapi"
-splash(T(4, 0.7), 1.3, 0.55); rise(T(4, 0.5), T(4, 1.95), 0.25); ping(T(4, 1.98), 0.4)    # 4  lift off
-whoosh(T(5, 1.5), 0.8, 0.22); ping(T(5, 2.1), 0.3)                                        # 5  one gram
-squeak(T(6, 0.05), 0.65, 0.22, 380); click(T(6, 1.3), 0.4)                                # 6  30 cm
-thud(T(7, 0.2), 0.3, 90, 0.15); ping(T(7, 0.55), 0.25)                                    # 7  ten grams
-buzz_down(T(8, 0.8), 1.2, 0.18)                                                           # 8  nothing happens
-bubbles(T(9, 0.0), E(9), 0.2, 11); whalecall(T(9, 0.25), 1.9, 0.35, 170)                  # 9  underwater
-flyby(T(10, 0.0), T(10, 0.5), 0.35); boom(T(10, 0.5), 0.9); rise(T(10, 0.6), T(10, 2.0), 0.2); ping(T(10, 2.02), 0.35)  # 10 scale
-for i in range(25): thud(T(11, 0.33 + 0.065 * i), 0.22, 70, 0.1)                          # 11 elephants drop
-trumpet(T(11, 2.0), 1.1, 0.3)
-for i in range(26): pop(T(12, 0.2 + 1.65 * (i / 26) ** 0.6), 0.14)                        # 12 multiplying
-rise(T(13, 0.0), T(13, 0.55), 0.25); boom(T(13, 0.55), 0.65)                              # 13 fifteen million
-rise(T(14, 0.15), T(14, 1.25), 0.3); zap(T(14, 1.28), 0.35); boom(T(14, 1.32), 0.5)       # 14 merge
-rise(T(15, 0.2), T(15, 1.4), 0.22); ping(T(15, 1.42), 0.35)                               # 15 66 m
-ping(T(16, 0.8), 0.3)                                                                     # 16 building
-whoosh(T(17, 0.1), 1.6, 0.3)                                                              # 17 climbing
-ping(T(18, 0.6), 0.2)                                                                     # 18 thin air
-squeak(T(19, 0.1), 1.0, 0.24, 430); squeak(T(20, 0.05), 1.05, 0.3, 620)                   # 19-20 swelling
-for dt in (0.7, 1.25, 1.75, 2.2, 2.55, 2.85, 3.05): pop(T(21, dt), 0.75)                  # 21 popping
-whalecall(T(22, 0.5), 2.2, 0.22, 130)                                                     # 22 stranded
-for i in range(3): thud(T(23, 0.4 + 0.2 * i), 0.4, 60, 0.3)                               # 23 weight
-creak(T(23, 1.4), 1.2, 0.2)
-ping(T(24, 0.9), 0.25)                                                                    # 24 question
-ping(T(25, 0.6), 0.35); ping(T(25, 0.78), 0.28)                                           # 25 yes
-rise(68.4, 69.25, 0.2); thud(T(26, 0.05), 0.3, 55, 0.5); splash(T(26, 1.6), 0.9, 0.4)     # 26 back to sea
-splash(T(27, 0.5), 1.2, 0.35); whalecall(T(27, 1.9), 1.6, 0.3, 230)                       # 27 happy whale
+skitter(0.0, E(1), 0.28)                                                                  # 1  marching
+skitter(T(2, 0.0), E(2), 0.26); boom(T(2, 0.1), 0.45); horn(T(2, 0.9), 0.35, 0.18)        # 2  carried away
+skitter(T(3, 1.9), E(3), 0.12, 14)                                                        # 3  one ant
+skitter(T(4, 0.0), T(4, 1.2), 0.2, 18); ping(T(4, 1.9), 0.3)                              # 4  hero ant
+whoosh(T(5, 0.05), 0.7, 0.25); horn(T(5, 0.85), 0.25, 0.15)                               # 5  the car
+boom(T(6, 0.3), 0.85); clang(T(6, 0.32), 0.25, 340); ping(T(6, 0.65), 0.3)                # 6  one tonne
+skitter(T(7, 0.0), E(7), 0.25, 55); creak(T(7, 1.0), 1.1, 0.25)                           # 7  heave
+skitter(T(8, 0.0), E(8), 0.3, 90); rise(T(8, 0.0), T(8, 0.35), 0.2); boom(T(8, 0.4), 0.5) # 8  four million
+whoosh(T(9, 0.25), 1.3, 0.22); ping(T(9, 1.3), 0.2)                                       # 9  x-ray
+for i in range(14): click(T(10, 0.05 + 0.095 * i), 0.16)                                  # 10 filling
+ping(T(10, 1.15), 0.3); thud(T(10, 1.65), 0.45, 80, 0.2)                                  #    full
+creak(T(11, 0.05), 0.45, 0.2); buzz_down(T(11, 0.45), 1.1, 0.28); thud(T(11, 0.45), 0.4, 70, 0.2)  # 11 fail
+rise(24.7, TAPI - 0.25, 0.4); boom(TAPI - 0.03, 0.7)                                      # "Tapi"
+ping(T(12, 0.95), 0.45); ping(T(12, 1.1), 0.3)                                            # 12 idea
+whoosh(T(13, 0.05), 0.6, 0.3); thud(T(13, 0.5), 0.5, 80, 0.2); ping(T(13, 0.85), 0.35)    # 13 wheel
+click(T(14, 0.3), 0.4); clang(T(14, 0.8), 0.2, 900); ping(T(14, 0.95), 0.2)               # 14 neutral
+roll(T(15, 0.1), E(15), 0.3)                                                              # 15 pushing
+whoosh(T(16, 0.15), 0.6, 0.2); ping(T(16, 0.85), 0.35)                                    # 16 15 kg
+skitter(T(17, 0.1), E(17), 0.18, 22); creak(T(17, 0.4), 1.0, 0.2)                         # 17 team
+creak(T(18, 0.3), 1.5, 0.3)                                                               # 18 straining
+rise(T(19, 0.0), T(19, 0.72), 0.25); boom(T(19, 0.76), 0.6); ping(T(19, 0.9), 0.3)        # 19 100x
+for i in range(4): click(T(20, 0.4 + 0.28 * i), 0.4)                                      # 20 chain links
+creak(T(21, 0.1), 1.0, 0.22); ping(T(21, 0.35), 0.2)                                      # 21 pull
+clang(T(22, 0.75), 0.35, 460); thud(T(22, 0.75), 0.4, 60, 0.3)                            # 22 anchor
+skitter(T(23, 0.0), E(23), 0.22, 45); click(T(23, 1.4), 0.3)                              # 23 hooking up
+ping(T(24, 0.25), 0.35); rise(T(24, 0.9), E(24), 0.2)                                     # 24 thirty thousand
+creak(T(25, 0.5), 0.9, 0.32); boom(T(25, 1.45), 0.7); roll(T(25, 1.45), E(25), 0.35)      # 25 it moves
+roll(T(26, 0.0), E(26), 0.18); skitter(T(26, 0.0), E(26), 0.2, 45); ping(T(26, 1.45), 0.25)  # 26 question
+roll(T(27, 0.0), E(27), 0.14); skitter(T(27, 0.0), E(27), 0.13, 40); ping(T(27, 1.1), 0.35); ping(T(27, 1.27), 0.28)  # 27 yes
+roll(T(28, 0.0), E(28), 0.12); skitter(T(28, 0.0), E(28), 0.12, 30)                       # 28 owner
+click(T(29, 0.05), 0.35); thud(T(29, 0.6), 0.35, 70, 0.25); horn(T(29, 1.45), 0.35, 0.22) # 29 handbrake
 
 # ---------------- quiet music: a slow tense pad ----------------
 tt = np.arange(N) / SR
