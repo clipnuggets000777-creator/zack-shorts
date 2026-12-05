@@ -142,40 +142,58 @@ def cheer(t0, t1, g=0.2):  # murmur of a very large crowd
     put(t0, y / (np.abs(y).max() + 1e-9), g)
 
 # cuts: a short whoosh at every shot change (the "Tapi" dip to black gets a riser and a hit instead)
-TAPI = 23.07
+TAPI = 30.55
 for b in BOUNDS[1:]:
-    if abs(b - TAPI) > 0.3: whoosh(b - 0.18, 0.32, 0.26)
+    if abs(b - TAPI) > 0.8: whoosh(b - 0.18, 0.32, 0.26)
 T = lambda shot, local: BOUNDS[shot - 1] + local
 E = lambda shot: BOUNDS[shot] if shot < len(BOUNDS) else DUR
-cheer(0.0, E(1), 0.26)                                                                    # 1  crowd jumping
-for k in range(4): thud(T(1, 0.3 + 0.75 * k), 0.4, 65, 0.2)
-boom(T(2, 0.7), 0.7); ping(T(2, 0.8), 0.25)                                               # 2  push the Earth?
-cheer(T(3, 0.0), E(5), 0.17); pop(T(4, 0.05), 0.25)                                       # 3-5 crowd
-rise(T(5, 0.0), T(5, 1.2), 0.18); ping(T(5, 0.5), 0.3)                                    # 5  one billion
-ping(T(6, 0.35), 0.3); ping(T(6, 1.45), 0.35)                                             # 6  Jakarta vs crowd
-for shot, f in ((7, 520), (8, 620), (9, 740)): beep(T(shot, 0.05), f, 0.3, 0.4); creak(T(shot, 0.1), 0.35, 0.14)  # countdown
-whoosh(T(10, 0.1), 0.7, 0.5); cheer(T(10, 0.1), E(10), 0.3); thud(T(10, 0.12), 0.6, 60, 0.3)  # 10 jump
-for i in range(16): thud(T(11, 0.1 + 1.45 * (i / 16)), 0.18, 80, 0.1)                     # 11 piling up
-creak(T(11, 0.3), 1.6, 0.25); boom(T(11, 2.2), 0.55); ping(T(11, 2.22), 0.3)
-crack(T(12, 0.5), 0.6); boom(T(12, 0.5), 0.35)                                            # 12 scary
-rise(21.5, TAPI - 0.25, 0.4); boom(TAPI - 0.05, 0.75)                                     # "Tapi"
-rise(T(14, 0.0), T(14, 0.5), 0.2); boom(T(14, 0.55), 0.55)                                # 14 100 trillion
-whoosh(T(15, 0.15), 0.8, 0.3); cheer(T(15, 0.1), E(15), 0.13)                             # 15 jump
-buzz_down(T(16, 0.35), 1.0, 0.2); thud(T(16, 0.35), 0.55, 45, 0.7)                        # 16 Earth pushed
-whoosh(T(17, 0.05), 0.6, 0.25); rise(T(17, 0.8), E(17), 0.3)                              # 17 how far?
-boom(T(18, 1.6), 0.6); ping(T(18, 1.62), 0.4)                                             # 18 two protons
-ping(T(19, 0.4), 0.2); zap(T(19, 1.2), 0.12)                                              # 19 atom
-click(T(20, 0.35), 0.35)                                                                  # 20 not all
-whoosh(T(21, 0.05), 0.6, 0.35, up=False); boom(T(21, 0.7), 0.7)                           # 21 landing
-rise(T(22, 0.5), T(22, 3.0), 0.2); thud(T(22, 3.02), 0.5, 55, 0.4)                        # 22 gravity
-ping(T(23, 1.1), 0.35); ping(T(23, 1.27), 0.28)                                           # 23 back in place
-ping(T(24, 1.0), 0.25)                                                                    # 24 question
-for i in range(6): click(T(25, 0.15 + 0.45 * i), 0.35)                                    # 25 stopwatch
-ping(T(25, 1.75), 0.35)
-cheer(T(26, 0.0), E(26), 0.18)                                                            # 26 harder?
-for dt, g in ((0.1, 0.18), (0.55, 0.24), (0.7, 0.16), (1.35, 0.22)): horn(T(27, dt), 0.28, g)  # 27 traffic
-cheer(T(27, 0.0), E(27), 0.14)
-horn(T(28, 0.0), 0.12, 0.25); boom(T(28, 0.12), 0.45); cheer(T(28, 0.3), DUR, 0.18)       # 28 go home!
+def pop(t, g=0.35):
+    n = int(0.09 * SR); k = np.arange(n) / SR
+    put(t, np.sin(2 * np.pi * (260 + 5200 * k) * k) * env(n, 0.004, 0.025), g)
+def meow(t, d=0.6, g=0.3, f=620.0):  # cartoon meow: rising then falling pitch with a moving formant
+    n = int(d * SR); u = np.linspace(0, 1, n)
+    fr = f * (0.85 + 0.45 * np.sin(np.pi * np.clip(u * 1.25, 0, 1)) - 0.25 * u) * (1 + 0.02 * np.sin(2 * np.pi * 7 * u * d))
+    ph = 2 * np.pi * np.cumsum(fr) / SR
+    fm = 1.6 + 2.2 * np.sin(np.pi * u)
+    x = sum(np.sin(h * ph) * np.exp(-((h - fm) ** 2) / 1.8) for h in range(1, 7))
+    put(t, x * np.sin(np.pi * u) ** 0.7 * 0.6, g)
+def lap(t, g=0.2, f=900):  # one wet tongue lap
+    n = int(0.11 * SR); k = np.arange(n) / SR
+    x = lp(noise(n), f * 1.8) * 1.6 + np.sin(2 * np.pi * (f * 0.35 + 3200 * k) * k) * 0.6
+    put(t, x * env(n, 0.006, 0.03), g)
+def laps(a, b, step=0.26, g=0.2, f=900):
+    for t in np.arange(a, b, step): lap(t + rng.uniform(-0.015, 0.015), g, f)
+def snore(t, d=0.9, g=0.2):
+    n = int(d * SR); u = np.linspace(0, 1, n)
+    put(t, lp(noise(n), 260) * 3 * np.sin(np.pi * u) ** 2 * (0.6 + 0.4 * np.sin(2 * np.pi * 26 * u * d)), g)
+
+rise(T(1, 0.0), T(1, 1.3), 0.22); boom(T(1, 1.25), 0.4); meow(T(1, 1.35), 0.6, 0.28, 430)   # 1  giant cat rises
+laps(T(2, 0.9), E(2) - 0.1, 0.26, 0.26, 600); splash(T(2, 0.95), 0.8, 0.28); pop(T(2, 1.0)) # 2  drinks the lake
+pop(T(3, 1.4), 0.3); meow(T(3, 2.1), 0.45, 0.16, 760)                                      # 3  only a matter of time
+pop(T(4, 0.15), 0.3)                                                                       # 4  Lake Toba
+rise(T(5, 0.0), T(5, 1.2), 0.18); bubbles(T(5, 0.1), T(5, 1.3), 0.2, 12); ping(T(5, 0.75), 0.3)  # 5  240 km3
+laps(T(6, 0.1), E(6), 0.26, 0.22, 1000)                                                    # 6  non-stop
+t = 0.1; step = 0.3
+while T(7, t) < E(7) - 0.05:
+    lap(T(7, t), 0.18, 1050); click(T(7, t), 0.14); t += step; step = max(0.12, step * 0.93)   # 7  days race by
+ping(T(7, 1.05), 0.35)
+ping(T(8, 0.2), 0.22); ping(T(8, 0.9), 0.3); pop(T(8, 1.45), 0.3)                          # 8  older than the universe
+rise(T(9, 0.65), T(9, 2.0), 0.3); boom(T(9, 2.0), 0.45); meow(T(9, 2.02), 0.55, 0.22, 330) # 9  enlarge
+laps(T(10, 0.15), E(10), 0.22, 0.24, 450); bubbles(T(10, 0.15), T(10, 2.0), 0.24, 14); ping(T(10, 0.65), 0.35)  # 10 one day
+rise(T(11, 0.3), T(11, 1.7), 0.2); ping(T(11, 1.45), 0.35)                                 # 11 25 km
+for k in range(3): thud(T(12, 0.45 + 0.45 * k), 0.55, 70 - 8 * k, 0.28); ping(T(12, 0.47 + 0.45 * k), 0.18)  # 12 three Everests
+meow(T(12, 1.9), 0.5, 0.22, 390)
+rise(27.9, TAPI - 0.3, 0.38); boom(TAPI - 0.05, 0.75)                                      # "Tapi"
+meow(T(13, 1.15), 0.65, 0.2, 340); beep(T(13, 1.52), 620, 0.22, 0.3); beep(T(13, 1.82), 620, 0.22, 0.3)  # 13 problem
+whoosh(T(14, 0.25), 0.65, 0.35, up=False); boom(T(14, 0.9), 0.65); meow(T(14, 1.0), 0.4, 0.2, 560); ping(T(14, 1.25), 0.3)  # 14 weight
+whoosh(T(15, 1.0), 0.7, 0.28, up=False); clang(T(15, 1.7), 0.35, 260); creak(T(15, 1.8), 1.6, 0.28)  # 15 bones
+for k in range(7): crack(T(15, 1.85 + 0.22 * k), 0.18)
+creak(T(16, 0.6), 1.1, 0.3); rise(T(16, 0.3), E(16), 0.28)                                 # 16 stands, wobbles
+boom(T(17, 0.3), 0.9); thud(T(17, 0.3), 0.7, 45, 0.7); meow(T(17, 0.42), 0.4, 0.16, 500); pop(T(17, 0.4), 0.25)  # 17 collapse
+ping(T(18, 0.65), 0.25); meow(T(18, 1.5), 0.7, 0.18, 400)                                  # 18 question
+laps(T(19, 0.5), E(19), 0.5, 0.12, 700)                                                    # 19 weak lick
+buzz_down(T(20, 0.12), 0.7, 0.26); thud(T(20, 0.12), 0.6, 60, 0.35)                        # 20 no
+meow(T(21, 0.22), 0.75, 0.2, 360); pop(T(21, 0.75), 0.2); snore(T(21, 1.2), 0.9, 0.22)     # 21 dozes off
 
 # ---------------- quiet music: a slow tense pad ----------------
 tt = np.arange(N) / SR
