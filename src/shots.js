@@ -1,233 +1,211 @@
 import * as THREE from 'three';
-import { car, sparks, glowSprite, smoke } from './props.js';
+import { car, glowSprite, smoke } from './props.js';
 import { person } from './world.js';
-import { label, noGround, setSky, lab, rng } from './space.js';
-import { street, arrow, cross } from './fall.js';
+import { label, noGround, setSky, spaceSky, earth, stars, rng } from './space.js';
+import { street, arrow } from './fall.js';
 import { slab, line, tick } from './whale.js';
-import { ant, swarm } from './ant.js';
+import { crowd, grid, proton, atom, megaphone } from './crowd.js';
 import { lerp, smooth, easeOut, easeIn, easeInOut, range, V, cam, place, shake, ikArm } from './anim.js';
 import { DURATION, CAPTIONS, BOUNDS } from './timing.js';
 export { DURATION, CAPTIONS };
-export const FADES = [[25.4, 25.75, 25.95, 26.2]];
+export const FADES = [[22.54, 22.89, 23.04, 23.44]];
 
 // =============== helpers ===============
-const mk = (ctx, sh = 6, sun = [-4, 8, 7], I = 2.3) => ctx.makeStage({ shadowSize: sh, sunDir: sun, sun: I });
+const mk = (ctx, sh = 12, sun = [-5, 10, 8], I = 2.3) => ctx.makeStage({ shadowSize: sh, sunDir: sun, sun: I });
 const STAND = { lSh: [0.05, 0, 0.16], rSh: [0.05, 0, -0.16], lEl: [-0.25, 0, 0], rEl: [-0.25, 0, 0], lHip: [0, 0, 0.07], rHip: [0, 0, -0.07], lAn: [0, 0, -0.07], rAn: [0, 0, 0.07] };
 function pose(h, t, extra = {}) { const p = { ...STAND, ...extra }; p.chest = [Math.sin(t * 1.8) * 0.014 + (extra.chest?.[0] || 0), extra.chest?.[1] || 0, extra.chest?.[2] || 0]; h.setPose(p); h.root.updateMatrixWorld(true); }
-function man(scene, x, y, z, yaw) { const h = person({ shirt: 0x2e9bb5, pants: 0x2c3a5e, scale: 1.35 }); h.root.position.set(x, y, z); h.root.rotation.y = yaw; scene.add(h.root); return h; }
+function man(scene, x, y, z, yaw) { const h = person({ shirt: 0xff7a2f, pants: 0x2c3a5e, scale: 1.2 }); h.root.position.set(x, y, z); h.root.rotation.y = yaw; scene.add(h.root); return h; }
 const tagAt = (scene, text, h, color, x, y, z) => { const s = label(text, h, color); s.position.set(x, y, z); scene.add(s); return s; };
 const out = (scene, camera, update) => ({ scene, camera, update });
 const pop = (s, w, h, p) => { const k = lerp(1.6, 1, p); s.visible = p > 0; s.scale.set(w * k, h * k, 1); };
-function road(ctx, sh = 6) { const scene = mk(ctx, sh); street(scene); scene.add(slab(60, 0.02, 24, 0x565c66, [0, -0.005, 9.9], 0.005, { roughness: 0.95 })); for (let x = -28; x < 28; x += 2.4) scene.add(slab(1.1, 0.012, 0.12, 0xf2f2f2, [x, 0.008, 2.0], 0.004)); return scene; }
-const auto = (scene, x = 0, y = 0, z = 0) => { const c = car(0xe23b34); c.position.set(x, y, z); scene.add(c); return c; };
-// ants under and around a car at x offset; dx(t) moves the whole crowd
-const under = (n, dx = () => 0, s = 0.15) => swarm(n, (i, t, r) => ({ x: (r[0] - 0.5) * 3.6 + dx(t) + Math.sin(t * 3 + i) * 0.02, y: 0, z: (r[1] - 0.5) * 2.1, yaw: (r[2] - 0.5) * 0.5, s: s * (0.8 + r[3] * 0.4) }), 7);
-// a sheet of ants filling an area, walking toward +x and wrapping around
-const carpet = (n, x0, x1, z0, z1, speed, s, seed = 3) => swarm(n, (i, t, r) => { const w = x1 - x0; return { x: x0 + ((r[0] * w + t * speed * (0.7 + r[3] * 0.6)) % w + w) % w, y: 0, z: lerp(z0, z1, r[1]), yaw: (r[2] - 0.5) * 0.35, s: s * (0.8 + r[3] * 0.4) }; }, seed);
-// macro world: ants on a giant leaf
-function leafWorld(ctx, sh = 5) {
-  const scene = mk(ctx, sh, [-3, 8, 6], 2.4); noGround(scene); setSky(scene, 0x1d5a3c, 0x4b9a55, 0xc8e88a, 0x1d4a2c);
-  const s = new THREE.Shape(); s.moveTo(-9, 0); s.bezierCurveTo(-5, 5.5, 4, 5, 10, 0); s.bezierCurveTo(4, -5, -5, -5.5, -9, 0);
-  const leaf = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: false, curveSegments: 40 }), new THREE.MeshStandardMaterial({ color: 0x4f9a34, roughness: 0.7 })); leaf.rotation.x = -Math.PI / 2; leaf.position.y = -0.2; leaf.receiveShadow = true; scene.add(leaf);
-  const vein = new THREE.MeshStandardMaterial({ color: 0x8cc95a, roughness: 0.7 }); const bar = (a, b, r) => { const l = line(a, b, r); l.material = vein; scene.add(l); };
-  bar(V(-9, 0.01, 0), V(9.8, 0.01, 0), 0.07); for (let x = -6; x < 7; x += 2.2) for (const k of [1, -1]) bar(V(x, 0.01, 0), V(x + 2.2, 0.01, k * (3.2 - Math.abs(x) * 0.2)), 0.03);
-  const R = rng(8); for (let i = 0; i < 26; i++) { const g = glowSprite([0xd8ff9a, 0x7fd070, 0xfff2a0][i % 3], 2 + R() * 4); g.position.set((R() - 0.5) * 44, R() * 18 - 2, -16 - R() * 14); g.material.opacity = 0.28; scene.add(g); }
-  return scene;
-}
-// a chain of ants, each gripping the one in front; returns ants (index 0 = front)
-function chain(scene, n, x, z, yaw = 0, gap = 2.55) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = yaw; scene.add(g); return Array.from({ length: n }, (_, i) => { const a = ant(); a.position.x = -i * gap; g.add(a); return a; }); }
-function twig(scene, x) { const t = slab(1.1, 0.5, 2.6, 0x7a5230, [x, 0.5, 0], 0.22); scene.add(t); return t; }
+function plain(ctx, sh = 14, top = 0x2c6fc0, mid = 0x5ea6e6, hor = 0xcfe8fb) { const scene = mk(ctx, sh); setSky(scene, top, mid, hor, 0x6f9a4a); scene.add(slab(160, 1, 160, 0x86b254, [0, -0.51, 0], 0.2, { roughness: 1 })); return scene; }
+// jump height at time since take-off, repeating
+const hop = (q, T = 0.75, h = 0.8) => q < 0 ? 0 : h * Math.sin(Math.PI * ((q % T) / T));
+const field = (n, cols, dx, dz, fy, extra = () => ({})) => crowd(n, (i, t, r) => ({ ...grid(i, cols, dx, dz, r), y: fy(i, t, r), yaw: (r[1] - 0.5) * 0.4, ...extra(i, t, r) }), 6);
+function space(ctx, sh = 8) { const scene = mk(ctx, sh, [-8, 5, 9], 2.6); spaceSky(scene); return scene; }
+// a tiny crowd standing on top of a globe of radius R centred at the origin
+function dots(R, n = 220, spread = 0.2, size = 0.09) { return crowd(n, (i, t, r) => { const a = Math.sqrt(r[0]) * spread, b = r[1] * Math.PI * 2; const x = Math.sin(a) * Math.cos(b) * R, z = Math.sin(a) * Math.sin(b) * R; return { x, y: Math.cos(a) * R - 0.03, z, s: size, yaw: 0 }; }, 9); }
+function world(scene, R) { const g = new THREE.Group(); const e = earth(R); g.add(e); scene.add(g); return { g, e, spin: (t) => { e.userData.ball.rotation.y = 2.2 + t * 0.04; } }; }
+// crowd on a globe that can hover (k = 0..1) above its surface
+function jumpers(R, g, n = 260, spread = 0.26, size = 0.13) { const base = []; const c = crowd(n, (i, t, r) => { const a = Math.sqrt(r[0]) * spread, b = r[1] * Math.PI * 2; const nx = Math.sin(a) * Math.cos(b), ny = Math.cos(a), nz = Math.sin(a) * Math.sin(b); const h = R - 0.03 + t; return { x: nx * h, y: ny * h, z: nz * h, s: size }; }, 9); g.add(c); return c; }
 
 // =============== shots ===============
-// 1 hook: a marching column of ants heads for a parked car
+// 1 hook: a huge crowd jumping
 function s1(ctx) {
-  const scene = road(ctx); auto(scene, 2.2, 0, -0.4); const a = carpet(520, -7, 1.0, -0.2, 1.5, 1.3, 0.13); scene.add(a); const hero = ant(); hero.scale.setScalar(0.34); scene.add(hero); const c = cam(44);
-  return out(scene, c, (t) => { a.update(t); hero.position.set(-2.2 + 0.7 * t, 0, 2.3); hero.walk(t * 14); hero.mood(0.7);
-    const k = easeInOut(t / 1.7); place(c, [lerp(-3.4, -2.6, k), lerp(1.2, 1.5, k), lerp(7.2, 6.8, k)], [lerp(-0.9, 0.2, k), 0.6, 0.6]); return { dof: { focus: 5.4, aperture: 0.002, maxblur: 0.008 }, bloom: 0.35 }; });
+  const scene = plain(ctx); const c1 = field(1400, 35, 0.85, 0.85, (i, t, r) => hop(t - r[0] * 0.25, 0.75, 0.75)); scene.add(c1); const c = cam(46);
+  return out(scene, c, (t) => { c1.update(t + 0.2); const k = easeInOut(t / 2.65); place(c, [lerp(2, -1, k), lerp(2.2, 6.5, k), lerp(7, 12, k)], [0, lerp(1.2, 0.5, k), lerp(-2, -7, k)]); return { bloom: 0.3 }; });
 }
-// 2 the car is carried away, the owner is shocked
+// 2 move the Earth?!
 function s2(ctx) {
-  const scene = road(ctx); const dx = (t) => 0.55 * t - 0.4; const a = under(430, dx, 0.17); scene.add(a); const cr = auto(scene); const h = man(scene, -2.5, 0, 1.3, 1.1); const c = cam(46);
-  return out(scene, c, (t) => { a.update(t); cr.position.set(dx(t), 0.2 + 0.1 * easeOut(range(t, 0, 0.5)) + Math.sin(t * 17) * 0.015, 0); cr.rotation.z = Math.sin(t * 9) * 0.025;
-    pose(h, t, { lSh: [-2.6, 0, 0.5], rSh: [-2.6, 0, -0.5], lEl: [-1.6, 0, 0], rEl: [-1.6, 0, 0], head: [0.05, 0.1, 0] }); h.setMouth(0.75);
-    const s = shake(t, 3 * Math.exp(-t * 2) + 0.6, 2); place(c, [0.6 + s[0] * 8, 2.4 + s[1] * 8, lerp(11.8, 12.8, t / 2.1)], [-0.6, 1.15, 0]); return { bloom: 0.35 }; });
+  const scene = space(ctx); const w = world(scene, 3); const cr = jumpers(3, w.g); const ar = arrow(0xffd23c, 2); ar.rotation.z = Math.PI; scene.add(ar); const q = tagAt(scene, 'GESER?!', 1.3, '#ffd23c', 0, 3.9, 2); const c = cam(46);
+  return out(scene, c, (t) => { w.spin(t); cr.update(0); const p = easeOut(range(t, 0.65, 0.95)); w.g.position.y = -1 - 0.7 * easeInOut(range(t, 0.7, 1.5)) + Math.sin(t * 40) * 0.05 * Math.exp(-Math.max(0, t - 0.7) * 3); pop(q, 4.8, 1.2, p); ar.set(1.1); ar.position.set(3.4, 2.6 - 0.7 * range(t, 0.7, 1.5), 1);
+    const s = shake(t, t > 0.65 ? 4 * Math.exp(-(t - 0.65) * 2) : 0.3, 2); place(c, [s[0] * 8, 1 + s[1] * 8, lerp(19, 17, t / 2.1)], [0, -1.3, 0]); return { bloom: 0.5 }; });
 }
-// 3 many think it is impossible: the owner laughs at one tiny ant
+// 3 many think it can
 function s3(ctx) {
-  const scene = road(ctx); auto(scene, 1.0, 0, -1.8); const h = man(scene, -0.9, 0, 0.6, 0.45); const a = ant(); a.scale.setScalar(0.22); a.position.set(0.6, 0, 1.4); a.rotation.y = Math.PI - 0.35; scene.add(a); const c = cam(42);
-  return out(scene, c, (t) => { const q = Math.abs(Math.sin(t * 11)); pose(h, t, { chest: [-0.06 + 0.05 * q, 0, 0], head: [0.2 - 0.1 * q, 0.35, 0] }); h.setMouth(0.3 + 0.5 * q); ikArm(h, 'l', V(0.35, 1.25, 1.2), V(0.4, 1.0, 0.3), V(0, 0, 1));
-    a.walk(t * 5, 0.2); a.mood(0.6);
-    place(c, [lerp(0.5, 0.2, t / 2.65), 2.2, lerp(7.0, 6.4, t / 2.65)], [0.05, 1.15, 0.4]); return { dof: { focus: 6, aperture: 0.001, maxblur: 0.006 }, bloom: 0.35 }; });
+  const scene = plain(ctx, 8); const h = man(scene, 0, 0, 0.6, 0.15); const bg = field(500, 25, 0.95, 0.95, () => 0); bg.position.z = -3.5; scene.add(bg); const c = cam(42);
+  return out(scene, c, (t) => { const k = easeOut(range(t, 0.15, 0.55)); pose(h, t, { rSh: [-1.7 * k, 0, -0.35], rEl: [-1.5 * k, 0, 0], head: [-0.06, 0.05, 0.08 * k], lSh: [0.1, 0, 0.45], lEl: [-1.5 * k, 0, 0] }); h.setMouth(0.3 + 0.15 * Math.abs(Math.sin(t * 9))); bg.update(t);
+    place(c, [lerp(0.8, 0.3, t / 1.65), 2.2, lerp(6.4, 5.6, t / 1.65)], [0, 1.5, 0.3]); return { dof: { focus: 5.2, aperture: 0.002, maxblur: 0.008 }, bloom: 0.3 }; });
 }
-// 4 one weaver ant weighs only a few milligrams
+// 4 imagine!
 function s4(ctx) {
-  const scene = leafWorld(ctx); const a = ant(); scene.add(a); const t1 = tagAt(scene, 'SEMUT PENENUN', 1.15, '#ffffff', 0, 4.65, 0); const t2 = tagAt(scene, 'beberapa mg', 1.15, '#ffd23c', 0, 3.55, 0); const c = cam(42);
-  return out(scene, c, (t) => { a.position.x = lerp(-2.2, 0, easeOut(range(t, 0, 1.2))); a.walk(t * 12, 1 - range(t, 0.9, 1.3)); a.rotation.y = -0.45; a.body.rotation.z = Math.sin(t * 3) * 0.02; t2.material.opacity = range(t, 1.7, 2.1);
-    const k = easeInOut(t / 3.35); place(c, [lerp(3.5, 1.5, k), 3.1, lerp(13, 11.5, k)], [0, 1.65, 0]); return { dof: { focus: 11.5, aperture: 0.0015, maxblur: 0.008 }, bloom: 0.4 }; });
+  const scene = plain(ctx, 10); const h = man(scene, 0, 0, 0.8, 0); const bg = field(900, 30, 0.85, 0.85, (i, t, r) => 0.1 * Math.abs(Math.sin(t * 6 + r[0] * 6))); bg.position.z = -0.6; scene.add(bg); const c = cam(46);
+  return out(scene, c, (t) => { bg.update(t); const k = easeIn(range(t, 0.1, 1.15)); bg.setCount(900 * (0.04 + 0.96 * easeOut(range(t, 0.1, 0.9)))); pose(h, t, { lSh: [0, 0, 2.2], rSh: [0, 0, -2.2], lEl: [-0.2, 0, 0], rEl: [-0.2, 0, 0], head: [-0.15, 0, 0] }); h.setMouth(0.7);
+    place(c, [0, lerp(2.0, 5.5, k), lerp(4.8, 11, k)], [0, lerp(1.5, 0.4, k), lerp(0.4, -4, k)]); return { bloom: 0.35 }; });
 }
-// 5 meanwhile a small car
+// 5 a billion people gathered
 function s5(ctx) {
-  const scene = road(ctx); const cr = auto(scene); cr.rotation.y = -0.65; const a = ant(); a.scale.setScalar(0.13); a.position.set(1.0, 0, 3.0); a.rotation.y = 2.1; scene.add(a); const c = cam(44);
-  return out(scene, c, (t) => { a.walk(t * 4, 0.15); const k = easeOut(t / 1.85); place(c, [lerp(5, 2.4, k), lerp(0.5, 0.8, k), lerp(10, 8.6, k)], [0.1, 0.9, 0]); return { bloom: 0.35 }; });
+  const scene = plain(ctx, 20); const bg = field(4200, 60, 0.8, 0.8, (i, t, r) => 0.12 * Math.abs(Math.sin(t * 5 + r[0] * 6))); bg.position.z = 6; scene.add(bg); const tag = tagAt(scene, '1.000.000.000', 2.6, '#ffd23c', 0, 11.4, -14); const sub = tagAt(scene, 'orang', 1.8, '#ffffff', 0, 9.2, -14); const c = cam(48);
+  return out(scene, c, (t) => { bg.update(t); const p = easeOut(range(t, 0.35, 0.65)); pop(tag, 10.4, 2.6, p); pop(sub, 7.2, 1.8, p); const k = easeOut(t / 2.5); place(c, [0, lerp(7, 14, k), lerp(13, 18, k)], [0, 1.5, -12]); return { bloom: 0.3 }; });
 }
-// 6 about one tonne
+// 6 an area about one and a half Jakartas: two squares to scale on a city map
 function s6(ctx) {
-  const scene = road(ctx); const plat = slab(4.4, 0.3, 2.4, 0x3d4755, [0, 0.3, 0], 0.08, { metalness: 0.6, roughness: 0.4 }); scene.add(plat); scene.add(slab(3.6, 0.16, 2, 0xd64535, [0, 0.08, 0])); const cr = auto(scene); const tag = tagAt(scene, '± 1 TON', 1.15, '#ffd23c', 0, 3.5, 0.5);
-  const dust = smoke(18, 5, { size: 0.9, spread: 5, rise: 0.4, life: 1.5, color: 0xcfd6de }); dust.position.set(0, 0.2, 1.2); scene.add(dust); const c = cam(44);
-  return out(scene, c, (t) => { const T = 0.3; const d = t < T ? lerp(2.5, 0, easeIn(range(t, 0, T))) : -0.1 * Math.sin(Math.PI * range(t, T, T + 0.3)); cr.position.y = 0.45 + d; plat.position.y = 0.3 + Math.min(0, d); dust.update(t - T); pop(tag, 4.6, 1.15, easeOut(range(t, 0.4, 0.65)));
-    const s = shake(t, t > T ? 6 * Math.exp(-(t - T) * 3.5) + 0.3 : 0.3, 6); place(c, [1.5 + s[0] * 5, 2.7 + s[1] * 5, lerp(12.4, 11.6, t / 2.4)], [0, 1.45, 0]); return { bloom: 0.4 }; });
+  const scene = mk(ctx, 14, [-4, 12, 6]); setSky(scene, 0x16263c, 0x223a58, 0x35557a, 0x16263c); scene.add(slab(60, 0.4, 60, 0x3c5068, [0, -0.2, 0], 0.1, { roughness: 1 }));
+  const R = rng(61); for (let i = 0; i < 520; i++) { const x = (R() - 0.5) * 22, z = (R() - 0.5) * 30; scene.add(slab(0.25 + R() * 0.4, 0.1 + R() * 0.35, 0.25 + R() * 0.4, [0x6f869f, 0x8aa0b6, 0x5d758e][i % 3], [x, 0.1, z], 0.04)); }
+  const sq = (side, x, z, color, y) => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(side, 0.12, side), new THREE.MeshStandardMaterial({ color, roughness: 0.6, transparent: true, opacity: 0.92 })); m.position.y = y; g.add(m); const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0xffffff })); e.position.y = y; g.add(e); g.position.set(x, 0, z); scene.add(g); return g; };
+  const jk = sq(3.5, 0, 2.5, 0x2f9bff, 0.55); const ar = sq(4.3, 0, -3.1, 0xff8a3d, 0.55); const ppl = crowd(400, (i, t, r) => ({ ...grid(i, 20, 0.205, 0.205, r, 0.4), y: 0.6, s: 0.16 }), 62); ppl.position.set(0, 0, 1.95); ar.add(ppl);
+  const t1 = tagAt(scene, 'Jakarta ± 660 km²', 1.7, '#bfe2ff', 0, 1.5, 3.2); const t2 = tagAt(scene, '± 1.000 km²', 1.7, '#ffd23c', 0, 2.1, -4.6); const c = cam(44);
+  return out(scene, c, (t) => { const p = easeOut(range(t, 0.2, 0.6)); jk.scale.setScalar(Math.max(0.001, p)); t1.material.opacity = p; const q = easeOut(range(t, 1.2, 1.7)); ar.scale.setScalar(Math.max(0.001, q)); t2.material.opacity = q; ppl.setCount(400 * range(t, 1.5, 2.6));
+    const k = easeInOut(t / 3.25); place(c, [lerp(3, 0.4, k), lerp(15, 18, k), lerp(14, 11, k)], [0, 0, -0.3]); return { bloom: 0.3 }; });
 }
-// 7 to carry it: ants crowd underneath and heave
-function s7(ctx) {
-  const scene = road(ctx); const a = under(600, undefined, 0.15); scene.add(a); const cr = auto(scene); const c = cam(44);
-  const come = carpet(380, -8, -1.8, -1.1, 1.4, 1.6, 0.14, 9); scene.add(come);
-  return out(scene, c, (t) => { a.update(t); come.update(t); cr.position.y = 0.1 + 0.07 * Math.abs(Math.sin(t * 4)) * range(t, 0.7, 1.2); cr.rotation.z = Math.sin(t * 8) * 0.015;
-    const k = easeInOut(t / 2.65); place(c, [lerp(-6.5, -3.5, k), lerp(1.4, 2.1, k), lerp(8.5, 9.6, k)], [-0.6, 0.75, 0]); return { dof: { focus: 9.5, aperture: 0.0008, maxblur: 0.005 }, bloom: 0.35 }; });
+// 7-9 countdown: everyone crouches lower
+function count(ctx, num, camA, camB, level, dur) {
+  const scene = plain(ctx, 12); const h = man(scene, 0, 0, 1.0, 0); const bg = field(700, 28, 0.9, 0.9, () => 0, () => ({ sy: 1 - 0.28 * level })); bg.position.z = -0.8; scene.add(bg);
+  const tag = tagAt(scene, num, 1.55, '#ffd23c', 0, 3.38, 0.9); const c = cam(44);
+  return out(scene, c, (t) => { const k = easeOut(range(t, 0, 0.35)); const d = level * k + (level - 0.33) * (1 - k); pose(h, t, { drop: -0.22 * d, chest: [0.35 * d, 0, 0], head: [-0.3 * d, 0, 0], lHip: [-0.95 * d, 0, 0.1], rHip: [-0.95 * d, 0, -0.1], lKn: [1.6 * d, 0, 0], rKn: [1.6 * d, 0, 0], lAn: [-0.65 * d, 0, 0], rAn: [-0.65 * d, 0, 0], lSh: [0.7 * d, 0, 0.3], rSh: [0.7 * d, 0, -0.3] }); h.setMouth(0.2 + 0.15 * level); bg.update(t); pop(tag, 6.2, 1.55, easeOut(range(t, 0, 0.2)));
+    const j = easeOut(t / dur); const s = shake(t, 3 * Math.exp(-t * 6), 7); place(c, [lerp(camA[0], camB[0], j) + s[0] * 5, lerp(camA[1], camB[1], j) + s[1] * 5, lerp(camA[2], camB[2], j)], [0, 1.85, 0.4]); return { dof: { focus: Math.hypot(camB[0], camB[2] - 1), aperture: 0.001, maxblur: 0.006 }, bloom: 0.4 }; });
 }
-// 8 four million ants
-function s8(ctx) {
-  const scene = road(ctx, 14); const a = carpet(6000, -14, 14, -14, 9, 0.8, 0.2, 11); scene.add(a); const cr = auto(scene, 0, 0.6, 0); const tag = tagAt(scene, '± 4.000.000', 1.7, '#ffd23c', 0, 5.1, 0); const sub = tagAt(scene, 'semut', 1.1, '#ffffff', 0, 3.9, 0); const c = cam(48);
-  return out(scene, c, (t) => { a.update(t); a.count = Math.floor(lerp(900, 6000, easeOut(range(t, 0, 0.9)))); cr.position.y = 0.25 + 0.05 * Math.sin(t * 7); const p = easeOut(range(t, 0.3, 0.6)); pop(tag, 6.8, 1.7, p); pop(sub, 4.4, 1.1, p);
-    const k = easeOut(t / 2); place(c, [lerp(3, 1, k), lerp(5.5, 9, k), lerp(11, 16, k)], [0, 1.7, 0]); return { bloom: 0.35 }; });
-}
-// x-ray view from above: the space under the car
-function topView(ctx) {
-  const scene = road(ctx); const m = new THREE.MeshBasicMaterial({ color: 0xffd23c, toneMapped: false }); const edge = (w, d, x, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), m); b.position.set(x, 0.05, z); scene.add(b); };
-  edge(3.8, 0.07, 0, 1.05); edge(3.8, 0.07, 0, -1.05); edge(0.07, 2.17, 1.9, 0); edge(0.07, 2.17, -1.9, 0);
-  const cr = auto(scene); const mats = new Set(); cr.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.castShadow = false; mats.add(o.material); } });
-  return { scene, cr, ghost: (a) => mats.forEach(x => { x.opacity = a; x.depthWrite = a > 0.95; }) };
-}
-// 9 problem: under the car...
-function s9(ctx) {
-  const { scene, cr, ghost } = topView(ctx); const c = cam(42); const q = tagAt(scene, 'di bawah mobil', 1.1, '#ffffff', 0, 0.5, -2.4);
-  return out(scene, c, (t) => { const k = easeInOut(range(t, 0.2, 1.7)); ghost(lerp(1, 0.14, k)); cr.position.y = 0; q.material.opacity = range(t, 1.0, 1.4);
-    place(c, [lerp(4, 0.01, k), lerp(3.5, 13, k), lerp(9, 2.8, k)], [0, lerp(0.8, 0, k), lerp(0, 0.35, k)]); return { bloom: 0.35 }; });
-}
-// 10 only about a hundred thousand fit
+const s7 = (ctx) => count(ctx, '3', [-2.6, 2.4, 8.6], [-2, 2.3, 7.8], 0.34, 1.0);
+const s8 = (ctx) => count(ctx, '2', [2.4, 1.9, 7.8], [1.8, 1.9, 7.0], 0.67, 0.95);
+const s9 = (ctx) => count(ctx, '1', [0, 1.3, 7.2], [0, 1.2, 6.2], 1.0, 1.2);
+// 10 JUMP!
 function s10(ctx) {
-  const { scene, ghost } = topView(ctx); ghost(0.12); const N = 900; const a = swarm(N, (i, t, r) => ({ x: -1.75 + (i % 38) * 0.095 + (r[0] - 0.5) * 0.04, y: 0, z: -0.93 + Math.floor(i / 38) * 0.08 + (r[1] - 0.5) * 0.04, yaw: (r[2] - 0.5) * 0.6, s: 0.045 }), 10); scene.add(a);
-  const tag = tagAt(scene, '± 100.000', 1.15, '#ffd23c', 0, 0.6, -2.2); const full = tagAt(scene, 'PENUH!', 1.0, '#ff6a5a', 0, 0.6, -3.4); const c = cam(42);
-  return out(scene, c, (t) => { a.update(t * 0.5); a.count = Math.floor(N * easeOut(range(t, 0, 1.4))); pop(tag, 4.6, 1.15, easeOut(range(t, 1.1, 1.4))); pop(full, 4, 1.0, easeOut(range(t, 1.6, 1.85)));
-    place(c, [0.01, lerp(13.5, 12.3, t / 2.6), 2.8], [0, 0, 0.35]); return { bloom: 0.35 }; });
+  const scene = plain(ctx, 12); const h = man(scene, 0, 0, 1.0, 0); const bg = field(800, 28, 0.9, 0.9, (i, t, r) => { const q = t - 0.12 - r[0] * 0.08; return q < 0 ? 0 : 1.7 * Math.sin(Math.PI * Math.min(1, q / 2.1)); }, (i, t) => ({ sy: t < 0.15 ? 0.75 : 1 })); bg.position.z = -0.8; scene.add(bg);
+  const dust = smoke(22, 10, { size: 1.1, spread: 6, rise: 0.4, life: 1.4, color: 0xd9d2bd }); dust.position.set(0, 0.2, 1.4); scene.add(dust); const c = cam(48);
+  return out(scene, c, (t) => { const q = range(t, 0.15, 1.8); const y = 1.9 * Math.sin(Math.PI * Math.min(0.62, q * 0.75)); const up = range(t, 0.05, 0.25); h.root.position.y = y; pose(h, t, { lSh: [-0.2, 0, lerp(0.3, 2.6, up)], rSh: [-0.2, 0, -lerp(0.3, 2.6, up)], lHip: [-0.5 * up, 0, 0.15], rHip: [0.15 * up, 0, -0.15], lKn: [0.9 * up, 0, 0], rKn: [0.5 * up, 0, 0], head: [-0.1, 0, 0] }); h.setMouth(0.8); bg.update(t); dust.update(t - 0.15);
+    const s = shake(t, t < 0.7 ? 4 : 1, 10); place(c, [1.2 + s[0] * 8, lerp(0.7, 1.1, t / 1.7) + s[1] * 8, lerp(8.2, 8.8, t / 1.7)], [0, lerp(1.8, 2.8, easeOut(t / 1.2)), 0.2]); return { bloom: 0.4 }; });
 }
-// 11 total failure
+function bigNum(scene) { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const x = cv.getContext('2d'); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, toneMapped: false })); s.renderOrder = 20; scene.add(s); return { s, draw: (str) => { x.fillStyle = '#0c1626'; x.fillRect(0, 0, 1024, 256); x.fillStyle = '#ffd23c'; x.textAlign = 'center'; x.font = '700 128px Cap, sans-serif'; x.fillText(str, 512, 172, 980); tx.needsUpdate = true; } }; }
+// 11 together about sixty million tonnes: the whole crowd lands on a giant scale
 function s11(ctx) {
-  const scene = road(ctx); const a = under(260, undefined, 0.14); scene.add(a); const cr = auto(scene);
-  const front = [[-1.4, 2.4, 0.5], [0.3, 2.7, 2.7], [1.9, 2.3, -2.6]].map(([x, z, y]) => { const q = ant(); q.scale.setScalar(0.3); q.position.set(x, 0, z); q.rotation.y = y; scene.add(q); return q; });
-  const x = cross(1.5); x.position.set(0, 3.1, 0.5); scene.add(x); const c = cam(44);
-  return out(scene, c, (t) => { a.update(t * (1 - 0.8 * range(t, 0.3, 1))); const fl = easeOut(range(t, 0.3, 0.9)); front.forEach((q, i) => { q.mood(-0.9); q.body.position.y = -0.28 * fl; q.body.rotation.z = -0.12 * fl; }); cr.position.y = 0.08 * (1 - easeIn(range(t, 0.1, 0.45)));
-    const p = easeOut(range(t, 0.45, 0.7)); x.visible = p > 0; x.scale.setScalar(lerp(2, 1, p)); const s = shake(t, t > 0.45 && t < 1 ? 4 : 0.3, 11); place(c, [0.5 + s[0] * 5, 2.8 + s[1] * 5, lerp(11.5, 10.8, t / 2.3)], [0, 1.2, 0.4]); return { bloom: 0.35 }; });
+  const scene = plain(ctx, 12); const plat = new THREE.Group(); scene.add(plat); plat.add(slab(9, 0.6, 5, 0x3d4755, [0, 0.75, 0], 0.15, { metalness: 0.6, roughness: 0.4 })); scene.add(slab(7, 0.5, 4, 0xd64535, [0, 0.2, 0]));
+  const pile = crowd(330, (i, t, r) => { const L = Math.floor(i / 66); return { x: ((i % 11) - 5) * 0.72 + (r[0] - 0.5) * 0.2 + (L % 2) * 0.2, y: 1.05 + L * 0.78, z: (Math.floor((i % 66) / 11) - 2.5) * 0.72 + (r[1] - 0.5) * 0.2, s: 0.8 }; }, 111); plat.add(pile);
+  const n = bigNum(scene); n.s.scale.set(7.8, 1.95, 1); n.s.position.set(0, 7.3, 1); const c = cam(46);
+  return out(scene, c, (t) => { pile.update(t); pile.setCount(330 * easeOut(range(t, 0.05, 1.5))); plat.position.y = -0.28 * easeInOut(range(t, 0.2, 1.8)); const v = Math.round(60 * easeOut(range(t, 0.3, 2.2))); n.draw(`${v.toLocaleString('id-ID')} JUTA TON`);
+    const k = easeInOut(t / 3.2); place(c, [lerp(6, 2, k), lerp(5, 5.6, k), lerp(19, 17.5, k)], [0, 3.3, 0]); return { bloom: 0.4 }; });
 }
-// 12 but wait: the ant has an idea
+// 12 sounds terrifying: a nervous man, the ground cracking
 function s12(ctx) {
-  const scene = leafWorld(ctx); const a = ant(); a.rotation.y = -1.05; scene.add(a);
-  const bulb = new THREE.Group(); bulb.add(new THREE.Mesh(new THREE.SphereGeometry(0.45, 32, 24), new THREE.MeshStandardMaterial({ color: 0xfff3a0, emissive: 0xffd23c, emissiveIntensity: 2.2 }))); const base = slab(0.34, 0.35, 0.34, 0x9aa3ad, [0, -0.52, 0], 0.07, { metalness: 0.8, roughness: 0.3 }); bulb.add(base); const gl = glowSprite(0xffe680, 3.4); bulb.add(gl); scene.add(bulb); const c = cam(42);
-  return out(scene, c, (t) => { const p = easeOut(range(t, 0.9, 1.2)); bulb.visible = p > 0; bulb.scale.setScalar(lerp(2, 1, p)); bulb.position.set(0.8, 3.25 + 0.08 * Math.sin(t * 5), 1.0); gl.material.opacity = 0.65; a.mood(t < 0.9 ? -0.7 : 0.1); a.body.position.y = -0.2 * (1 - p) + 0.12 * Math.sin(Math.PI * range(t, 0.9, 1.35));
-    const k = easeInOut(t / 2.6); place(c, [lerp(3, 4.5, k), 2.9, lerp(11, 8.6, k)], [0.4, 1.9, 0.4]); return { dof: { focus: 9, aperture: 0.002, maxblur: 0.008 }, bloom: 0.55 }; });
+  const scene = plain(ctx, 8, 0x4a3a52, 0x9a6a6a, 0xf0b080); const h = man(scene, 0, 0, 0.8, 0.12); const R = rng(12);
+  const cr = []; for (let k = 0; k < 7; k++) { let p = V(0, 0.03, 0.9); const a = k / 7 * Math.PI * 2 + 0.3; for (let j = 0; j < 5; j++) { const q = p.clone().add(V(Math.cos(a + (R() - 0.5)) * 0.7, 0, Math.sin(a + (R() - 0.5)) * 0.7)); const l = line(p, q, 0.05 - j * 0.008, 0x231a14); scene.add(l); cr.push({ l, j }); p = q; } }
+  const bg = field(420, 22, 1.0, 1.0, () => 0); bg.position.z = -5; scene.add(bg); const c = cam(44);
+  return out(scene, c, (t) => { cr.forEach(({ l, j }) => { l.visible = t > 0.1 + j * 0.14; }); const j = Math.sin(t * 38) * 0.02; h.root.position.x = j; pose(h, t, { head: [0.3, 0.25 * Math.sin(t * 5), 0], lSh: [-0.5, 0, 0.7], rSh: [-0.5, 0, -0.7], lEl: [-1.3, 0, 0], rEl: [-1.3, 0, 0] }); h.setMouth(0.55); bg.update(t);
+    const s = shake(t, 3.5, 12); place(c, [0.6 + s[0] * 8, 3.4 + s[1] * 8, lerp(7.6, 6.6, t / 1.8)], [0, 1.1, 0.4]); return { dof: { focus: 6.4, aperture: 0.0015, maxblur: 0.007 }, bloom: 0.3 }; });
 }
-// 13 a car has wheels!
+// 13 but the Earth...
 function s13(ctx) {
-  const scene = road(ctx); auto(scene); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.035, 12, 64), new THREE.MeshBasicMaterial({ color: 0xffd23c, toneMapped: false, depthTest: false, transparent: true })); ring.renderOrder = 12; ring.position.set(1.1, 0.34, 1.0); scene.add(ring);
-  const tag = tagAt(scene, 'RODA!', 0.55, '#ffd23c', 1.1, 1.75, 1.1); const c = cam(40);
-  return out(scene, c, (t) => { const p = easeOut(range(t, 0.45, 0.75)); ring.visible = p > 0; ring.scale.setScalar(lerp(1.9, 1, p) + 0.04 * Math.sin(t * 12)); pop(tag, 2.2, 0.55, p);
-    const k = easeOut(range(t, 0, 0.8)); place(c, [lerp(4.5, 2.2, k), lerp(2.2, 1.0, k), lerp(10, 5.6, k)], [lerp(0.3, 1.05, k), lerp(0.8, 0.75, k), 0.5]); return { dof: { focus: 5, aperture: 0.002, maxblur: 0.008 }, bloom: 0.5 }; });
+  const scene = space(ctx); const w = world(scene, 3.4); const c = cam(44); const sun = glowSprite(0xfff0c8, 7); sun.position.set(-9, 6, -14); scene.add(sun);
+  return out(scene, c, (t) => { w.spin(t); sun.material.opacity = range(t, 0.2, 1.2); place(c, [lerp(-5, -2, easeOut(t / 1.7)), lerp(0, 1.5, t / 1.7), lerp(13, 17, easeOut(t / 1.7))], [0, 0.3, 0]); return { bloom: 0.65 }; });
 }
-function console_(ctx) { const scene = mk(ctx, 3, [-2, 6, 5], 2.4); lab(scene); scene.add(slab(2.2, 0.55, 1.7, 0x2a3038, [0, 0.55, 0], 0.18, { roughness: 0.5 })); return scene; }
-function stick(scene, x, z, len, knobR = 0.17) { const g = new THREE.Group(); g.position.set(x, 0.8, z); const m = new THREE.MeshStandardMaterial({ color: 0xd6dce3, metalness: 1, roughness: 0.2 }); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, len, 20), m); s.position.y = len / 2; g.add(s); const k = new THREE.Mesh(new THREE.SphereGeometry(knobR, 32, 24), new THREE.MeshPhysicalMaterial({ color: 0x16181c, roughness: 0.3, clearcoat: 1 })); k.position.y = len + 0.08; g.add(k); const boot = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.25, 24), new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.9 })); boot.position.y = 0.1; g.add(boot); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g); return g; }
-// 14 in neutral on a flat road
+// 14 a hundred trillion times heavier
 function s14(ctx) {
-  const scene = console_(ctx); const lv = stick(scene, -0.3, 0.1, 0.75); const L = ['P', 'R', 'N', 'D'].map((s, i) => tagAt(scene, s, 0.3, '#ffffff', 0.62, 1.78 - i * 0.24, 0.4));
-  const tag = tagAt(scene, 'NETRAL', 0.34, '#ffd23c', 0, 2.3, 0.3); const c = cam(40);
-  return out(scene, c, (t) => { const k = easeInOut(range(t, 0.25, 0.8)); lv.rotation.x = lerp(-0.4, 0.02, k); L.forEach((s, i) => { const on = i === 2 && k > 0.8; s.material.color.set(on ? 0xffd23c : 0x8a93a0); s.scale.set((on ? 1.7 : 1.15), (on ? 0.42 : 0.29), 1); }); pop(tag, 1.36, 0.34, easeOut(range(t, 0.8, 1.05)));
-    place(c, [lerp(0.8, 0.2, t / 2.35), 2.1, lerp(5.0, 4.5, t / 2.35)], [0.1, 1.38, 0]); return { dof: { focus: 4.5, aperture: 0.002, maxblur: 0.006 }, bloom: 0.4 }; });
+  const scene = space(ctx); const w = world(scene, 3.4); w.g.position.y = -0.6; const cr = dots(3.4, 200, 0.13, 0.07); w.g.add(cr);
+  const t1 = tagAt(scene, '100 TRILIUN ×', 1.4, '#ffd23c', 0, 6.1, 1); const t2 = tagAt(scene, 'lebih berat', 1.0, '#ffffff', 0, 4.75, 1); const c = cam(46);
+  return out(scene, c, (t) => { w.spin(t + 1.7); cr.update(0); pop(t1, 5.6, 1.4, easeOut(range(t, 0.1, 0.4))); pop(t2, 4, 1.0, easeOut(range(t, 0.7, 1.0))); place(c, [lerp(1.5, 0, t / 2.65), 2.6, lerp(19.5, 17, t / 2.65)], [0, 1.1, 0]); return { bloom: 0.55 }; });
 }
-// 15 the force needed to push it is tiny
+// close on the top of the globe
+function limb(ctx) { const scene = space(ctx, 8); const w = world(scene, 14); w.g.position.y = -14; const cr = jumpers(14, w.g, 90, 0.095, 0.75); return { scene, w, cr }; }
+// 15 everybody jumps
 function s15(ctx) {
-  const scene = road(ctx); const cr = auto(scene, 0.6); const h = man(scene, -1.42, 0, 0.62, Math.PI / 2); const c = cam(44);
-  return out(scene, c, (t) => { const x = 0.35 * t + 0.1 * t * t; cr.position.x = 0.6 + x; h.root.position.x = -1.42 + x; const w = t * 6; pose(h, t, { chest: [0.5, 0, 0], head: [-0.4, 0.35, 0], lHip: [-0.45 * Math.max(0, Math.sin(w)) + 0.1, 0, 0.06], rHip: [-0.45 * Math.max(0, -Math.sin(w)) + 0.1, 0, -0.06], lKn: [0.4 * Math.max(0, Math.sin(w)), 0, 0], rKn: [0.4 * Math.max(0, -Math.sin(w)), 0, 0] }); ikArm(h, 'r', V(cr.position.x - 1.72, 0.95, 0.75), V(-1.4 + x, 0.8, 1.6), V(0, 0, 1), 0.405, 0.452); ikArm(h, 'l', V(cr.position.x - 1.72, 0.95, 0.4), V(-1.4 + x, 0.8, -0.5), V(0, 0, 1), 0.405, 0.452); h.setMouth(0.15);
-    place(c, [0.2 + x * 0.7, 2.1, 9.4], [-0.2 + x * 0.7, 1.15, 0]); return { bloom: 0.35 }; });
+  const { scene, w, cr } = limb(ctx); const ar = arrow(0x2ee36a, 2); scene.add(ar); const tag = tagAt(scene, 'LOMPAT', 1.6, '#2ee36a', 0, 6.3, 0); const c = cam(46);
+  return out(scene, c, (t) => { w.spin(0); const h = 1.5 * easeOut(range(t, 0.15, 1.1)); cr.update(h); ar.set(0.6 + h); ar.position.set(2.9, 1.2 + h, 0.5); tag.material.opacity = range(t, 0.2, 0.5); place(c, [lerp(-2, 0, t / 1.45), 3.2, lerp(16, 15, t / 1.45)], [0, 2.4, 0]); return { bloom: 0.45 }; });
 }
-function kettle() { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0x262a31, metalness: 0.75, roughness: 0.35 }); const b = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 24), m); g.add(b); const h = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.05, 14, 40), m); h.position.y = 0.32; g.add(h); const l = label('15 kg', 0.17, '#ffd23c'); l.position.set(0, 0, 0.33); g.add(l); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
-// 16 like lifting about fifteen kilograms
+// 16 the Earth is pushed the other way
 function s16(ctx) {
-  const scene = road(ctx); auto(scene, 1.8, 0, -2.4); const h = man(scene, 0, 0, 0.8, 0.2); const k = kettle(); scene.add(k); const tag = tagAt(scene, '≈ 15 kg', 0.65, '#ffd23c', 0, 3.1, 0.8); const c = cam(42);
-  return out(scene, c, (t) => { const up = easeInOut(range(t, 0.1, 0.9)); pose(h, t, { head: [0, -0.15, 0] }); const y = lerp(0.75, 1.6, up) + 0.03 * Math.sin(t * 5) * up; const p = V(lerp(-0.5, -0.62, up), y, lerp(1.05, 1.25, up)); ikArm(h, 'r', p, V(-1.2, 0.9, 0.4), V(0, 0, 1)); k.position.set(p.x, p.y - 0.32, p.z); h.setMouth(0.25); pop(tag, 2.6, 0.65, easeOut(range(t, 0.8, 1.05)));
-    place(c, [lerp(-0.2, 0.3, t / 2.25), 2.2, lerp(8, 7.4, t / 2.25)], [0, 1.6, 0.6]); return { dof: { focus: 7, aperture: 0.001, maxblur: 0.005 }, bloom: 0.4 }; });
+  const { scene, w, cr } = limb(ctx); const up = arrow(0x2ee36a, 2); scene.add(up); const dn = arrow(0xff3b30, 2.4); dn.rotation.z = Math.PI; scene.add(dn); const tag = tagAt(scene, 'BUMI TERDORONG', 1.9, '#ff6a5a', 0, 6.8, 0); const ghost = line(V(-7, 0, 1), V(7, 0, 1), 0.025, 0xffffff); scene.add(ghost); const c = cam(46);
+  return out(scene, c, (t) => { w.spin(0); const k = easeOut(range(t, 0.3, 1.5)); cr.update(1.5 + 0.9 * k); w.g.position.y = -14 - 0.9 * k; up.set(2); up.position.set(2.9, 3.2 + 0.6 * k, 0.5); dn.set(0.5 + 1.4 * k); dn.position.set(-2.6, -1.1 - 0.9 * k, 2.8); tag.material.opacity = range(t, 0.9, 1.2); ghost.visible = false;
+    const s = shake(t, t < 1 ? 2 : 0.3, 16); place(c, [s[0] * 8, 3.2 + s[1] * 8, lerp(16, 17.5, t / 2.35)], [0, 1.8, 0]); return { bloom: 0.45 }; });
 }
-// 17 working as a team
+function lens() { const g = new THREE.Group(); const rim = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.16, 20, 72), new THREE.MeshStandardMaterial({ color: 0xd6dce3, metalness: 1, roughness: 0.2 })); g.add(rim); const gl = new THREE.Mesh(new THREE.CircleGeometry(1.45, 64), new THREE.MeshPhysicalMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false })); g.add(gl); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 2.2, 20), new THREE.MeshStandardMaterial({ color: 0x23262d, roughness: 0.5 })); h.position.set(1.8, -1.8, 0); h.rotation.z = Math.PI / 4; g.add(h); return g; }
+// 17 how far?
 function s17(ctx) {
-  const scene = leafWorld(ctx, 8); const t0 = twig(scene, 4.2); const as = [[2, 1.7], [1.8, -0.1], [2.1, -1.9], [-0.9, 0.8], [-1.0, -1.1]].map(([x, z]) => { const a = ant(); a.position.set(x, 0, z); a.scale.setScalar(0.85); scene.add(a); return a; }); const c = cam(44);
-  return out(scene, c, (t) => { const m = -0.45 * easeInOut(range(t, 0.2, 1.85)); as.forEach((a, i) => { a.position.x = [2, 1.8, 2.1, -0.9, -1.0][i] + m; a.walk(-t * 9 + i, 0.55); a.mood(0.9); a.body.rotation.z = 0.07; }); t0.position.x = 4.2 + m;
-    place(c, [lerp(5, 3, t / 1.85), lerp(7, 6.2, t / 1.85), 15], [0.4, 0.8, 0]); return { dof: { focus: 16, aperture: 0.0008, maxblur: 0.006 }, bloom: 0.35 }; });
+  const { scene, w, cr } = limb(ctx); const L = lens(); scene.add(L); const q = tagAt(scene, 'seberapa jauh?', 1.7, '#ffffff', 0, 4.6, 1); const c = cam(46);
+  return out(scene, c, (t) => { w.spin(0); cr.update(0); const k = easeOut(range(t, 0, 0.8)); L.position.set(lerp(7, -0.2, k), lerp(5, 0.9, k), 5); q.material.opacity = range(t, 0.4, 0.7); const j = easeIn(range(t, 0.8, 1.65)); place(c, [lerp(0, -0.2, j), lerp(3.2, 1.1, j), lerp(16, 8.6, j)], [lerp(0, -0.2, j), lerp(2.2, 1.2, j), 2]); return { bloom: 0.45 }; });
 }
-// one ant hauling a rope: it faces -x and pulls the load behind it
-function hauler(ctx) { const scene = leafWorld(ctx); const a = ant(); a.rotation.y = Math.PI; a.position.x = -1; scene.add(a); const rope = line(V(), V(0, 1, 0), 0.06, 0xf1e2b8); scene.add(rope); return { scene, a, rope }; }
-// 18 each weaver ant pulls
+function micro(ctx) { const scene = mk(ctx, 6, [-4, 6, 8], 2.2); noGround(scene); setSky(scene, 0x05061a, 0x151040, 0x2a1a5c, 0x05061a); scene.environmentIntensity = 0.6; const R = rng(18); for (let i = 0; i < 50; i++) { const g = glowSprite([0x6a8cff, 0xb070ff, 0x50d0ff][i % 3], 0.4 + R() * 2.2); g.position.set((R() - 0.5) * 30, (R() - 0.5) * 40, -10 - R() * 15); g.material.opacity = 0.25; scene.add(g); } return scene; }
+// 18 only about the width of two protons
 function s18(ctx) {
-  const { scene, a, rope } = hauler(ctx); const load = slab(1.5, 1.5, 1.5, 0x8a6a48, [3.6, 0.75, 0], 0.4); scene.add(load); const c = cam(42);
-  return out(scene, c, (t) => { const m = -0.5 * easeIn(range(t, 0.3, 2.1)); a.position.x = -1 + m; load.position.x = 3.6 + m; a.walk(t * 10, 0.7); a.mood(1); a.body.rotation.z = 0.12; rope.set(V(a.position.x + 1.35, 0.85, 0), V(load.position.x - 0.7, 0.75, 0));
-    const s = shake(t, 1.2, 18); place(c, [lerp(-7, -4.5, t / 2.15) + s[0] * 5, 2.8 + s[1] * 5, lerp(15, 14, t / 2.15)], [-0.2, 1.1, 0]); return { dof: { focus: 12, aperture: 0.0015, maxblur: 0.007 }, bloom: 0.35 }; });
+  const scene = micro(ctx); const a = proton(1.15), b = proton(1.15); scene.add(a, b); const bar = line(V(-2.3, -1.9, 0), V(2.3, -1.9, 0), 0.06, 0xffd23c); scene.add(bar); const caps = [-2.3, 2.3].map(x => { const l = line(V(x, -2.25, 0), V(x, -1.55, 0), 0.06, 0xffd23c); scene.add(l); return l; });
+  const t1 = tagAt(scene, '2 PROTON', 1.5, '#ffd23c', 0, 3.6, 0); const t2 = tagAt(scene, '± 0,000000000000003 m', 0.62, '#ffffff', 0, 2.35, 0); const c = cam(44);
+  return out(scene, c, (t) => { const p = easeOut(range(t, 0.2, 0.8)), q = easeOut(range(t, 0.9, 1.5)); a.position.set(lerp(-7, -1.15, p), 0.05 * Math.sin(t * 5), 0); b.position.set(lerp(7, 1.15, q), 0.05 * Math.cos(t * 5), 0); b.visible = q > 0; a.rotation.y = t * 0.6; b.rotation.y = -t * 0.6; bar.visible = t > 1.55; caps.forEach(l => { l.visible = bar.visible; }); pop(t1, 6, 1.5, easeOut(range(t, 1.6, 1.9))); t2.material.opacity = range(t, 2.1, 2.4);
+    const s = shake(t, t > 1.5 && t < 2.1 ? 4 : 0.4, 18); place(c, [s[0] * 8, 0.3 + s[1] * 8, lerp(15, 13.5, t / 2.95)], [0, 0.4, 0]); return { bloom: 0.75 }; });
 }
-// 19 more than a hundred times its own weight
+// 19 far smaller than one atom
 function s19(ctx) {
-  const { scene, a, rope } = hauler(ctx); a.position.x = -2.1; a.scale.setScalar(0.85); const stack = new THREE.Group(); scene.add(stack); const g = swarm(104, (i) => ({ x: 1.35 + (i % 8) * 0.55, y: 0.1 + Math.floor(i / 8) * 0.34, z: 0, yaw: 0, s: 0.135 }), 19); g.update(0); stack.add(g); stack.add(slab(4.7, 0.12, 0.9, 0x8a6a48, [3.28, 0.03, 0], 0.03)); stack.add(slab(4.7, 4.65, 0.1, 0xf3e9c8, [3.28, 2.38, -0.5], 0.05));
-  const tag = tagAt(scene, '100×', 2.2, '#ffd23c', 0.4, 7.35, 0); const sub = tagAt(scene, 'berat tubuhnya', 1.4, '#ffffff', 0.4, 5.6, 0); const c = cam(44);
-  return out(scene, c, (t) => { g.count = Math.floor(104 * easeOut(range(t, 0, 1.0))); a.walk(t * 8, 0.6); a.mood(1); a.body.rotation.z = 0.12; rope.set(V(a.position.x + 1.15, 0.72, 0), V(0.95, 0.5, 0)); const p = easeOut(range(t, 0.7, 1.0)); pop(tag, 8.8, 2.2, p); pop(sub, 5.6, 1.4, p);
-    const s = shake(t, t > 0.7 && t < 1.2 ? 4 : 0.4, 19); place(c, [lerp(-1.5, 0.5, t / 2.45) + s[0] * 5, 4 + s[1] * 5, lerp(24, 23, t / 2.45)], [0.45, 2.7, 0]); return { bloom: 0.45 }; });
+  const scene = micro(ctx); const at = atom(3); scene.add(at); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 10, 60), new THREE.MeshBasicMaterial({ color: 0xffd23c, toneMapped: false, depthTest: false, transparent: true })); ring.renderOrder = 12; scene.add(ring); const tag = tagAt(scene, 'SATU ATOM', 1.2, '#9fe0ff', 0, 5.2, 0); const c = cam(44);
+  return out(scene, c, (t) => { at.update(t); const p = easeOut(range(t, 1.2, 1.55)); ring.visible = p > 0; ring.scale.setScalar(lerp(3, 1, p)); tag.material.opacity = range(t, 1.6, 1.9); const k = easeOut(t / 2.85); place(c, [lerp(1, 0, k), 0.6, lerp(7, 20, k)], [0, 0.8, 0]); return { bloom: 0.8 }; });
 }
-// 20 they form a chain
+// 20 and that is not all
 function s20(ctx) {
-  const scene = leafWorld(ctx, 9); const as = chain(scene, 4, 3.6, 0); const tag = tagAt(scene, 'RANTAI SEMUT', 1.7, '#ffffff', -0.1, 4.9, 0); const c = cam(46);
-  return out(scene, c, (t) => { as.forEach((a, i) => { const p = easeOut(range(t, i * 0.28, 0.5 + i * 0.28)); a.position.x = -i * 2.55 - (1 - p) * 6; a.walk(t * 11 + i, 1 - p + 0.08); a.visible = p > 0; }); tag.material.opacity = range(t, 1.1, 1.4);
-    place(c, [lerp(7, 5, t / 1.9), 7.5, 26], [-0.1, 1.3, 0]); return { dof: { focus: 20, aperture: 0.0006, maxblur: 0.005 }, bloom: 0.35 }; });
+  const scene = plain(ctx, 8); const h = man(scene, 0, 0, 0.8, -0.1); const bg = field(500, 25, 0.95, 0.95, () => 0); bg.position.z = -3.5; scene.add(bg); const c = cam(40);
+  return out(scene, c, (t) => { const k = easeOut(range(t, 0.05, 0.45)); pose(h, t, { head: [0.05, 0.1, -0.1 * k], rSh: [-1.0 * k, 0, -0.45], rEl: [-1.75 * k, 0, 0] }); h.setMouth(0.28); bg.update(t); place(c, [lerp(-0.7, -0.3, t / 2), 2.15, lerp(5.8, 4.6, easeInOut(t / 2))], [0, 1.7, 0.5]); return { dof: { focus: 4.4, aperture: 0.003, maxblur: 0.009 }, bloom: 0.3 }; });
 }
-function chainScene(ctx) { const scene = leafWorld(ctx, 9); const as = chain(scene, 3, 2.3, 0); const t0 = twig(scene, 5.0); return { scene, as, t0 }; }
-// 21 the front one pulls
+// 21 once they land
 function s21(ctx) {
-  const { scene, as, t0 } = chainScene(ctx); const ar = arrow(0xffd23c, 2.2); ar.rotation.z = Math.PI / 2; scene.add(ar); const tag = tagAt(scene, 'MENARIK', 1.2, '#ffd23c', 2.0, 4.4, 0); const c = cam(44);
-  return out(scene, c, (t) => { as.forEach((a, i) => { a.rotation.y = 0; a.walk(i ? 0 : -t * 12, i ? 0 : 0.8); a.mood(i ? 0.2 : 1); }); const L = 1.4 + 0.25 * Math.sin(t * 9); ar.set(L); ar.position.set(2.4 - L, 3.05, 0.3); t0.position.x = 5.0;
-    place(c, [lerp(8, 6.5, t / 1.4), 4.5, lerp(16.5, 15.8, t / 1.4)], [2.1, 1.8, 0]); return { dof: { focus: 13, aperture: 0.001, maxblur: 0.007 }, bloom: 0.4 }; });
+  const scene = plain(ctx, 12); const bg = field(800, 28, 0.9, 0.9, (i, t, r) => Math.max(0, 2.2 * (1 - ((t + r[0] * 0.06) / 0.85) ** 2)), (i, t) => ({ sy: t > 0.82 && t < 1.05 ? 0.78 : 1 })); scene.add(bg);
+  const puffs = [-4, 0, 4].map((x, i) => { const d = smoke(16, 21 + i, { size: 1.2, spread: 5, rise: 0.4, life: 1.2, color: 0xd9d2bd }); d.position.set(x, 0.3, 1); scene.add(d); return d; }); const c = cam(48);
+  return out(scene, c, (t) => { bg.update(t); puffs.forEach(d => d.update(t - 0.85)); const s = shake(t, t > 0.85 ? 7 * Math.exp(-(t - 0.85) * 4) : 0.3, 21); place(c, [3 + s[0] * 10, 2.4 + s[1] * 10, 10.5], [0, 1.4, -2]); return { bloom: 0.3 }; });
 }
-function anchorIcon() { const g = new THREE.Group(); const m = new THREE.MeshBasicMaterial({ color: 0x9fe0ff, toneMapped: false }); const add = (geo, x, y, r = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, 0); o.rotation.z = r; g.add(o); }; add(new THREE.TorusGeometry(0.22, 0.07, 10, 32), 0, 0.75); add(new THREE.BoxGeometry(0.14, 1.1, 0.14), 0, 0); add(new THREE.BoxGeometry(0.7, 0.12, 0.14), 0, 0.32); add(new THREE.TorusGeometry(0.55, 0.08, 10, 40, Math.PI), 0, -0.05, Math.PI); return g; }
-// 22 the ones behind hold on like an anchor
+// 22 gravity brings people and Earth together again
 function s22(ctx) {
-  const { scene, as } = chainScene(ctx); const ic = anchorIcon(); ic.scale.setScalar(1.15); scene.add(ic); const tag = tagAt(scene, 'JANGKAR', 1.3, '#9fe0ff', -2.2, 5.8, 0); const c = cam(44);
-  return out(scene, c, (t) => { as.forEach((a, i) => { a.walk(i ? 0 : -t * 12, i ? 0 : 0.7); a.mood(i ? 0.9 : 0.7); a.body.position.y = i ? -0.2 * easeOut(range(t, 0.3, 0.9)) : 0; }); const p = easeOut(range(t, 0.6, 0.9)); ic.visible = p > 0; ic.scale.setScalar(1.15 * lerp(2, 1, p)); ic.position.set(-2.2, 3.7, 0.3); tag.material.opacity = p;
-    const k = easeInOut(t / 2.85); place(c, [lerp(5, -6, k), 5.5, lerp(22, 21, k)], [lerp(-0.2, -1.2, k), 2.1, 0]); return { dof: { focus: 18, aperture: 0.0006, maxblur: 0.005 }, bloom: 0.45 }; });
+  const { scene, w, cr } = limb(ctx); const dn = arrow(0x2ee36a, 2); dn.rotation.z = Math.PI; scene.add(dn); const up = arrow(0xff3b30, 2); scene.add(up); const tag = tagAt(scene, 'GRAVITASI', 1.2, '#ffd23c', 0, 7.2, 0); const c = cam(46);
+  return out(scene, c, (t) => { w.spin(0); const k = easeInOut(range(t, 0.5, 3.0)); const h = lerp(2.4, 0, k), e = lerp(0.9, 0, k); cr.update(h); w.g.position.y = -14 - e; const len = 0.4 + 1.6 * (1 - k); dn.visible = up.visible = k < 0.98; dn.set(len); dn.position.set(2.9, 3.6 - e + h * 0.4, 0.5); up.set(len); up.position.set(-2.6, -2.4 - e, 2.8); tag.material.opacity = range(t, 0.2, 0.5); place(c, [lerp(2, -1, t / 3.5), 3.2, lerp(17.5, 16, t / 3.5)], [0, 1.8, 0]); return { bloom: 0.45 }; });
 }
-// ropes of ant chains pulling the car toward +x
-function rig(scene, dx) {
-  const cr = auto(scene); const Z = [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5]; const ropes = Z.map(() => { const l = line(V(), V(0, 1, 0), 0.018, 0xf1e2b8); scene.add(l); return l; });
-  const a = swarm(Z.length * 26, (i, t, r) => { const k = i % Z.length, j = Math.floor(i / Z.length); return { x: 2.2 + j * 0.21 + dx(t), y: 0, z: Z[k] * (1 + j * 0.025) + (r[0] - 0.5) * 0.05, yaw: 0, s: 0.085 }; }, 23); scene.add(a);
-  const extra = carpet(700, -9, 9, -2.9, -1.8, 1.2, 0.11, 24); scene.add(extra);
-  return { cr, a, set: (t) => { cr.position.x = dx(t); a.update(t); extra.update(t); ropes.forEach((l, k) => l.set(V(1.75 + dx(t), 0.4, Z[k] * 0.45), V(7.6 + dx(t), 0.09, Z[k] * 1.6))); } };
+function ghostRing(r) { const m = new THREE.MeshBasicMaterial({ color: 0xffd23c, toneMapped: false, transparent: true, depthTest: false }); const g = new THREE.Group(); for (let i = 0; i < 48; i++) { const s = new THREE.Mesh(new THREE.TorusGeometry(r, 0.045, 6, 6, Math.PI / 48), m); s.rotation.z = i * Math.PI / 24; g.add(s); } g.renderOrder = 12; return g; }
+// 23 the Earth returns to where it was
+function s23(ctx) {
+  const scene = space(ctx); const w = world(scene, 3.2); const gr = ghostRing(3.42); scene.add(gr); const v = tick(1.6); v.position.set(0, 5.4, 1); scene.add(v); const tag = tagAt(scene, 'posisi semula', 0.95, '#ffd23c', 0, -4.4, 2); const c = cam(46);
+  return out(scene, c, (t) => { w.spin(t); const k = easeInOut(range(t, 0.2, 1.4)); w.g.position.y = lerp(-1.3, 0, k); const p = easeOut(range(t, 1.4, 1.7)); v.visible = p > 0; v.scale.setScalar(lerp(2, 1, p)); tag.visible = false; place(c, [lerp(-1.5, 0, t / 2.6), 1.6, lerp(18, 16.5, t / 2.6)], [0, 0.4, 0]); return { bloom: 0.55 }; });
 }
-// 23 so by the numbers: ropes are hooked up
-function s23(ctx) { const scene = road(ctx); const r = rig(scene, () => 0); const c = cam(44);
-  return out(scene, c, (t) => { r.set(t); r.a.count = Math.floor(156 * easeOut(range(t, 0, 1.4))); const k = easeInOut(t / 2.05); place(c, [lerp(9, 8, k), lerp(3, 4.2, k), lerp(9, 10, k)], [2.0, 0.6, 0]); return { bloom: 0.35 }; }); }
-// 24 about thirty thousand ants are enough
-function s24(ctx) { const scene = road(ctx, 9); const r = rig(scene, () => 0); const tag = tagAt(scene, '± 30.000', 1.5, '#ffd23c', 2.3, 4.3, 0); const sub = tagAt(scene, 'semut', 0.95, '#ffffff', 2.3, 3.3, 0); const c = cam(48);
-  return out(scene, c, (t) => { r.set(t); const p = easeOut(range(t, 0.1, 0.4)); pop(tag, 6, 1.5, p); pop(sub, 3.8, 0.95, p); const k = easeInOut(t / 2.35); place(c, [lerp(5, 3.5, k), lerp(7.5, 9, k), lerp(15, 17, k)], [2.3, 1.2, 0]); return { bloom: 0.35 }; }); }
-// 25 to make the car... MOVE
-function s25(ctx) { const scene = road(ctx); const dx = (t) => 0.9 * Math.max(0, t - 1.4) ** 1.6 + 0.015 * Math.sin(t * 20) * (t > 0.6 && t < 1.4 ? 1 : 0); const r = rig(scene, dx); const dust = smoke(16, 8, { size: 0.5, spread: 2.5, rise: 0.4, life: 1.2, color: 0xd5dbe2, drift: V(-1, 0, 0.3) }); dust.position.set(-1.1, 0.2, 0.9); scene.add(dust); const tag = tagAt(scene, 'BERGERAK!', 0.85, '#ffd23c', 1.0, 2.8, 0.5); const c = cam(44);
-  return out(scene, c, (t) => { r.set(t); dust.update(t - 1.45); pop(tag, 3.4, 0.85, easeOut(range(t, 1.5, 1.75))); tag.position.x = 0.8 + dx(t); const s = shake(t, t > 1.45 ? 3 * Math.exp(-(t - 1.45) * 2) + 0.5 : 0.5, 25); place(c, [2.6 + dx(t) * 0.6 + s[0] * 5, 1.6 + s[1] * 5, lerp(10.5, 9.8, t / 2.6)], [0.8 + dx(t) * 0.6, 1.15, 0]); return { bloom: 0.45 }; }); }
-function parade(ctx) { const scene = road(ctx, 9); const dx = (t) => 0.7 * t - 1.5; const a = under(380, dx, 0.14); scene.add(a); const r = rig(scene, dx); return { scene, dx, set: (t) => { a.update(t); r.set(t); } }; }
-// 26 so can ants steal a car?
-function s26(ctx) { const { scene, dx, set } = parade(ctx); const q = tagAt(scene, '?', 1.7, '#ffd23c', 0, 3.5, 0); const c = cam(46);
-  return out(scene, c, (t) => { set(t); q.scale.set(6.8, 1.7, 1); q.position.set(dx(t), 3.3 + 0.12 * Math.sin(t * 4), 0); q.material.opacity = range(t, 1.3, 1.6); const k = easeInOut(t / 3.4); place(c, [lerp(8, 4, k), lerp(5, 3.4, k), lerp(14, 13, k)], [0.9 + dx(t) * 0.5, 1.2, 0]); return { bloom: 0.35 }; }); }
-// 27 physically, yes
-function s27(ctx) { const { scene, dx, set } = parade(ctx); const v = tick(1.8); scene.add(v); const c = cam(46);
-  return out(scene, c, (t) => { set(t + 1.5); const p = easeOut(range(t, 1.05, 1.35)); v.visible = p > 0; v.scale.setScalar(lerp(2.2, 1, p)); v.position.set(dx(t + 1.5), 3.4, 0.5); place(c, [dx(t + 1.5) + 4, 2.8, 12.5], [dx(t + 1.5) + 0.3, 1.35, 0]); return { bloom: 0.4 }; }); }
-// 28 as long as the owner...
-function s28(ctx) { const scene = road(ctx); const h = man(scene, 0, 0, 0.8, 0.1); const dx = (t) => 1.2 + 0.8 * t; const a = under(320, dx, 0.13); a.position.z = -1.9; scene.add(a); const cr = auto(scene, 0, 0.12, -1.9); const c = cam(42);
-  return out(scene, c, (t) => { a.update(t); cr.position.x = dx(t); pose(h, t, { lSh: [-0.2, 0, 0.35], rSh: [-2.4, 0, -0.5], rEl: [-1.9, 0, 0], head: [0.05, -0.1, 0.12] }); h.setMouth(0.2); place(c, [lerp(0.2, -0.1, t / 1.35), 2.2, lerp(7.4, 6.9, t / 1.35)], [0.1, 1.45, 0.3]); return { dof: { focus: 6.4, aperture: 0.0015, maxblur: 0.006 }, bloom: 0.35 }; }); }
-// 29 ...forgets the handbrake
-function s29(ctx) {
-  const scene = console_(ctx); const lv = new THREE.Group(); lv.position.set(-0.75, 0.9, 0.2); scene.add(lv); const m = new THREE.MeshStandardMaterial({ color: 0xd6dce3, metalness: 1, roughness: 0.2 });
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.15, 20), m); rod.rotation.z = Math.PI / 2; rod.position.x = 0.57; lv.add(rod); const grip = slab(0.62, 0.24, 0.24, 0x16181c, [1.12, 0, 0], 0.1); lv.add(grip); const btn = slab(0.13, 0.14, 0.14, 0xe23b34, [1.48, 0, 0], 0.05); lv.add(btn); lv.rotation.z = 0.07;
-  const a = ant(); a.scale.setScalar(0.27); scene.add(a); const tag = tagAt(scene, 'REM TANGAN', 0.38, '#ffffff', 0, 2.4, 0.3); const sub = tagAt(scene, 'belum ditarik!', 0.34, '#ff6a5a', 0, 2.06, 0.3); const c = cam(40);
-  return out(scene, c, (t) => { a.position.set(0.28, 1.04 + 0.04 * Math.abs(Math.sin(t * 6)), 0.25); a.rotation.y = -1.15; a.mood(0.1); a.walk(t * 6, 0.25); sub.material.opacity = range(t, 0.55, 0.8); const k = easeInOut(t / 1.9); place(c, [lerp(1.2, 0.5, k), 2.2, lerp(5.2, 4.7, k)], [0.1, 1.33, 0]); return { dof: { focus: 4.7, aperture: 0.002, maxblur: 0.006 }, bloom: 0.4 }; });
+// 24 so, can a billion people move the Earth?
+function s24(ctx) {
+  const scene = space(ctx); const w = world(scene, 3.2); w.g.position.y = -0.8; const cr = jumpers(3.2, w.g, 260, 0.3, 0.14); const q = tagAt(scene, '?', 2.2, '#ffd23c', 0, 5.2, 1); const c = cam(46);
+  return out(scene, c, (t) => { w.spin(t); cr.update(0.35 * Math.abs(Math.sin(t * 4))); pop(q, 8.8, 2.2, easeOut(range(t, 1.6, 1.9))); const k = easeInOut(t / 3.85); place(c, [lerp(-6, 3, k), lerp(4, 2.2, k), lerp(16, 17, k)], [0, 1, 0]); return { bloom: 0.55 }; });
+}
+// 25 yes... but only for a moment: stopwatch
+function s25(ctx) {
+  const scene = space(ctx); const w = world(scene, 2.3); w.g.position.set(0, -2.6, -1);
+  const sw = new THREE.Group(); sw.position.set(0, 2.3, 2); scene.add(sw); const metal = new THREE.MeshStandardMaterial({ color: 0xd6dce3, metalness: 1, roughness: 0.2 }); sw.add(new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.15, 20, 72), metal)); const face = new THREE.Mesh(new THREE.CircleGeometry(1.32, 64), new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.6 })); sw.add(face); const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.36, 20), metal); knob.position.y = 1.68; sw.add(knob);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 0.03), new THREE.MeshBasicMaterial({ color: 0x20252c })); m.position.set(Math.sin(a) * 1.08, Math.cos(a) * 1.08, 0.04); m.rotation.z = -a; sw.add(m); }
+  const hand = new THREE.Group(); hand.position.z = 0.1; const hm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.1, 0.04), new THREE.MeshBasicMaterial({ color: 0xe23b34 })); hm.position.y = 0.45; hand.add(hm); sw.add(hand);
+  const v = tick(1.5); v.position.set(0, 5.3, 2); scene.add(v); const tag = tagAt(scene, 'cuma sebentar', 0.95, '#ffd23c', 0, 5.3, 2); const c = cam(46);
+  return out(scene, c, (t) => { w.spin(t); w.g.position.y = -2.6 - 0.35 * Math.sin(Math.PI * range(t, 0.15, 0.9)); hand.rotation.z = -easeOut(range(t, 0.1, 2.9)) * 2.2; const p = easeOut(range(t, 0.1, 0.4)); v.visible = p > 0 && t < 1.15; v.scale.setScalar(lerp(2, 1, p)); tag.visible = t >= 1.15; tag.material.opacity = range(t, 1.15, 1.4); const k = easeOut(range(t, 1.0, 1.5)); sw.scale.setScalar(0.3 + 0.7 * k); sw.visible = t > 1.0; place(c, [lerp(1, -0.5, t / 3.15), 1.8, lerp(16, 14.5, t / 3.15)], [0, 1.2, 0]); return { bloom: 0.5 }; });
+}
+// 26 the much harder part?
+function s26(ctx) {
+  const scene = plain(ctx, 10); const h = man(scene, 0, 0, 0.6, 0.05); const bg = field(700, 28, 0.9, 0.9, () => 0); bg.position.z = -0.5; scene.add(bg); const c = cam(42);
+  const side = crowd(10, (i) => ({ x: (i < 5 ? -1 : 1) * (0.95 + (i % 5) * 0.28), y: 0, z: 0.7 - (i % 5) * 0.4 }), 26); scene.add(side);
+  return out(scene, c, (t) => { const k = easeOut(range(t, 0.1, 0.6)); pose(h, t, { head: [0.1, 0.35 * Math.sin(t * 4), 0], lSh: [-0.3, 0, 0.55], rSh: [-0.3, 0, -0.55], lEl: [-1.2 * k, 0, 0], rEl: [-1.2 * k, 0, 0] }); h.setMouth(0.2); place(c, [0, lerp(2.4, 4.6, easeInOut(t / 1.7)), lerp(5.4, 7.6, t / 1.7)], [0, 1.3, 0]); return { dof: { focus: 7, aperture: 0.0008, maxblur: 0.005 }, bloom: 0.3 }; });
+}
+const CARS = [0xe23b34, 0x2f9bff, 0xffc21f, 0x37c96b, 0xf2f2f2, 0xa86bff];
+// 27 telling a billion people to go home: endless traffic
+function s27(ctx) {
+  const scene = mk(ctx, 18); setSky(scene, 0x35508a, 0x9a82b4, 0xffbd86, 0x4a5560); scene.add(slab(160, 1, 160, 0x565c66, [0, -0.52, 0], 0.2, { roughness: 0.95 }));
+  const R = rng(27); const base = CARS.map(col => car(col)); for (let r = 0; r < 15; r++) for (let k = -3; k <= 3; k++) { const m = base[Math.floor(R() * base.length)].clone(); m.rotation.y = Math.PI / 2; m.position.set(k * 2.4, 0, -r * 4.3 + 6 + (R() - 0.5) * 0.7); scene.add(m); }
+  for (let x = -7.2; x <= 7.2; x += 2.4) scene.add(slab(0.1, 0.02, 80, 0xf2f2f2, [x + 1.2, 0, -25], 0.005));
+  const walk = crowd(260, (i, t, r) => ({ x: (i % 8 - 3.5) * 2.4 + 1.2, y: 0.07 * Math.abs(Math.sin(t * 8 + i)), z: ((r[0] * 55 - t * 1.4 + 550) % 55) - 47, s: 0.75, yaw: Math.PI }), 27); scene.add(walk);
+  const tag = tagAt(scene, 'MACET TOTAL', 3.2, '#ff6a5a', 0, 7.6, -12); const c = cam(48);
+  return out(scene, c, (t) => { walk.update(t); pop(tag, 12.8, 3.2, easeOut(range(t, 0.7, 1.0))); const k = easeInOut(t / 1.95); place(c, [lerp(1, -1, k), lerp(7, 11, k), lerp(15, 18, k)], [0, 1, -9]); return { bloom: 0.35 }; });
+}
+// 28 ...HOME!
+function s28(ctx) {
+  const scene = plain(ctx, 10, 0x35508a, 0x9a82b4, 0xffbd86); const h = man(scene, -0.25, 0, 1.2, 0.5); const mp = megaphone(); scene.add(mp); const bg = field(600, 26, 0.9, 0.9, () => 0); bg.position.z = -2.2; scene.add(bg);
+  const waves = [0, 1, 2].map(() => { const w = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.022, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, toneMapped: false })); scene.add(w); return w; });
+  const tag = tagAt(scene, 'PULANG!', 0.6, '#ffd23c', 0.15, 3.45, 1.4); const c = cam(44);
+  return out(scene, c, (t) => { pose(h, t, { chest: [0.08, 0, 0], head: [0, 0, 0] }); const hp = h.j.head.getWorldPosition(new THREE.Vector3()); const dir = V(Math.sin(0.5), 0, Math.cos(0.5)); const mpos = hp.clone().addScaledVector(dir, 0.32).add(V(0, -0.08, 0)); mp.position.copy(mpos); mp.rotation.y = 0.5; ikArm(h, 'r', mpos.clone().add(V(-0.02, -0.14, 0)), V(mpos.x - 1, 0.9, mpos.z - 0.3), V(0, 0, 1), 0.36, 0.4); h.setMouth(0.7); bg.update(t);
+    waves.forEach((w, i) => { const q = ((t - 0.35) * 1.8 - i / 3 + 3) % 1; w.visible = t > 0.35; w.position.copy(mpos).addScaledVector(dir, 0.65 + q * 1.4); w.rotation.y = 0.5; w.scale.setScalar(0.7 + q * 1.8); w.material.opacity = 1 - q; });
+    pop(tag, 2.4, 0.6, easeOut(range(t, 0.15, 0.4))); const s = shake(t, t > 0.2 && t < 0.8 ? 4 : 0.4, 28); place(c, [0.7 + s[0] * 5, 2.3 + s[1] * 5, lerp(7.2, 6.6, t / 1.4)], [0.15, 2.0, 1]); return { dof: { focus: 5.6, aperture: 0.0015, maxblur: 0.007 }, bloom: 0.35 }; });
 }
 
-const BUILD = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, s28, s29];
+const BUILD = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27, s28];
 export const SHOTS = BUILD.map((build, i) => ({ start: BOUNDS[i], end: i + 1 < BOUNDS.length ? BOUNDS[i + 1] : DURATION + 1, build }));
