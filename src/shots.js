@@ -2,219 +2,158 @@ import * as THREE from 'three';
 import { glowSprite, smoke, sparks } from './props.js';
 import { person } from './world.js';
 import { label, noGround, setSky, rng } from './space.js';
-import { ruler, arrow, cross } from './fall.js';
-import { slab, line, tick, ocean, puffClouds } from './whale.js';
-import { jetliner, rubber, pylons, countryside, wind, tnt, bandBall, fighter, carrier, hydraulic } from './plane.js';
-import { lerp, smooth, easeOut, easeIn, easeInOut, range, V, cam, place, shake, ikArm } from './anim.js';
+import { ruler, arrow, cross, mattress } from './fall.js';
+import { slab, balloon, line, puffClouds } from './whale.js';
+import { countryside, wind } from './plane.js';
+import { cumulus, droplets, drop, shoe, wireCube } from './cloud.js';
+import { lerp, smooth, easeOut, easeIn, easeInOut, range, V, cam, place, shake } from './anim.js';
 import { DURATION, CAPTIONS, BOUNDS } from './timing.js';
 export { DURATION, CAPTIONS };
-export const FADES = [[32.35, 32.65, 32.8, 33.1]];
+export const FADES = [[26.3, 26.6, 26.75, 27.05]];
 
 // =============== helpers ===============
-const mk = (ctx, sh = 26, sun = [-10, 18, 16], I = 2.3) => ctx.makeStage({ shadowSize: sh, sunDir: sun, sun: I });
-const STAND = { lSh: [0.05, 0, 0.16], rSh: [0.05, 0, -0.16], lEl: [-0.25, 0, 0], rEl: [-0.25, 0, 0], lHip: [0, 0, 0.07], rHip: [0, 0, -0.07], lAn: [0, 0, -0.07], rAn: [0, 0, 0.07] };
-function pose(h, t, extra = {}) { const p = { ...STAND, ...extra }; p.chest = [Math.sin(t * 1.8) * 0.014 + (extra.chest?.[0] || 0), extra.chest?.[1] || 0, extra.chest?.[2] || 0]; h.setPose(p); h.root.updateMatrixWorld(true); }
-function man(scene, x, y, z, yaw, s = 1.2) { const h = person({ shirt: 0xe2573b, pants: 0x2c3a5e, scale: s }); h.root.position.set(x, y, z); h.root.rotation.y = yaw; scene.add(h.root); return h; }
+const mk = (ctx, sh = 10, sun = [-6, 12, 9], I = 2.1) => ctx.makeStage({ shadowSize: sh, sunDir: sun, sun: I });
 const tagAt = (scene, text, h, color, x, y, z) => { const s = label(text, h, color); s.position.set(x, y, z); scene.add(s); return s; };
 const out = (scene, camera, update) => ({ scene, camera, update });
 const pop = (s, w, h, p) => { const k = lerp(1.6, 1, p); s.visible = p > 0; s.scale.set(w * k, h * k, 1); };
-const DAY = [0x2468bd, 0x62a9ea, 0xd8efff];
-function sky(ctx, c = DAY, sh = 26) { const scene = mk(ctx, sh); noGround(scene); setSky(scene, c[0], c[1], c[2], 0x6f9f4c); return scene; }
+const popH = (s, h, p) => pop(s, h * 4, h, p);
+const DAY = [0x1f62b8, 0x58a2e8, 0xd6eeff], DUSK = [0x2b2f6e, 0x9a6a9c, 0xffbd86], DARK = [0x07060f, 0x1d1838, 0x57406a];
+function sky(ctx, c = DAY, { ground = -60, far = true, sh = 10 } = {}) { const scene = mk(ctx, sh); noGround(scene); setSky(scene, c[0], c[1], c[2], 0x8ab552); if (ground !== null) countryside(scene, ground); if (far) { const R = rng(61); for (let i = 0; i < 11; i++) { const k = cumulus(7 + R() * 8, 5, 2.5, 200 + i, { n: 70 }); k.position.set(-45 + i * 9 + R() * 4, -14 + R() * 24, -30 - R() * 22); scene.add(k); } } return scene; }
+const STAND = { lSh: [0.05, 0, 0.16], rSh: [0.05, 0, -0.16], lEl: [-0.25, 0, 0], rEl: [-0.25, 0, 0], lHip: [0, 0, 0.07], rHip: [0, 0, -0.07], lAn: [0, 0, -0.07], rAn: [0, 0, 0.07] };
+function pose(h, t, extra = {}) { const p = { ...STAND, ...extra }; p.chest = [Math.sin(t * 1.8) * 0.014 + (extra.chest?.[0] || 0), extra.chest?.[1] || 0, extra.chest?.[2] || 0]; h.setPose(p); h.root.updateMatrixWorld(true); }
+function man(scene, x, y, z, yaw, s = 1.2) { const h = person({ shirt: 0xf2a51f, pants: 0x2c3a5e, scale: s }); h.root.position.set(x, y, z); h.root.rotation.y = yaw; scene.add(h.root); return h; }
+// walking cycle, a = stride, ph = phase
+const walk = (h, t, ph, a = 0.55) => { const s = Math.sin(ph), c = Math.cos(ph); pose(h, t, { lHip: [-s * a, 0, 0.05], rHip: [s * a, 0, -0.05], lKn: [Math.max(0, c) * a * 1.5, 0, 0], rKn: [Math.max(0, -c) * a * 1.5, 0, 0], lSh: [s * a * 0.9, 0, 0.16], rSh: [-s * a * 0.9, 0, -0.16], lEl: [-0.4, 0, 0], rEl: [-0.4, 0, 0] }); };
+// weightless floating: arms out, legs dangling; k blends from standing
+const float = (h, t, k = 1, extra = {}) => { const s = Math.sin(t * 2.6); pose(h, t, { lSh: [-0.2 * k, 0, 0.16 + (1.15 + 0.12 * s) * k], rSh: [-0.2 * k, 0, -0.16 - (1.15 - 0.12 * s) * k], lEl: [-0.25 - 0.4 * k, 0, 0], rEl: [-0.25 - 0.4 * k, 0, 0], lHip: [-0.35 * k, 0, 0.07 + 0.14 * k], rHip: [0.1 * k, 0, -0.07 - 0.16 * k], lKn: [0.7 * k, 0, 0], rKn: [0.35 * k, 0, 0], head: [0.15 * k, 0, 0.05 * s * k], ...extra }); };
+const upArrow = (scene, s, color = 0x7fe6ff) => { const a = arrow(color, s); scene.add(a); return a; };
+function deck(scene, w = 7, d = 4.5, h = 2, seed = 3, x = 0, y = 0, z = 0) { const k = cumulus(w, d, h, seed, { n: 220 }); k.position.set(x, y, z); scene.add(k); return k; }
 function studio(ctx, c = [0x1a2c4c, 0x2f4d7c, 0x6a8ab8], floor = 0x46587a) { const scene = mk(ctx, 10, [-5, 10, 8]); setSky(scene, c[0], c[1], c[2], 0x2a3a52); scene.add(slab(70, 0.4, 70, floor, [0, -0.21, 0], 0.1, { roughness: 1 })); return scene; }
-// the catching rig high above the countryside
-function rig(ctx, c = DAY) { const scene = sky(ctx, c, 24); countryside(scene); pylons(scene); const cl = puffClouds(scene, 7, 31, [-30, 30, -12, 22, -48, -26], 1.1); const band = rubber(scene); return { scene, band, cl }; }
-const dive = (p, noseY, x = 0) => { p.rotation.set(0, 0, -Math.PI / 2); p.position.set(x, noseY + 3.8 * p.scale.y, 0); };
-const catchAt = (p, band, y, x = 0) => { dive(p, y + 0.2, x); band.set(x, y, 1.4); };
-const jet = (scene, s = 1.5) => { const p = jetliner(); p.scale.setScalar(s); scene.add(p); return p; };
 
 // =============== shots ===============
-// 1 hook: a jet dives toward a giant rubber band
+// 1 hook: walking on top of a cloud
 function s1(ctx) {
-  const { scene, band } = rig(ctx); const p = jet(scene); const w = wind(scene); const sm = smoke(18, 4, { size: 1.0, spread: 0.5, rise: 5, life: 1.3, color: 0x59606b }); scene.add(sm); const c = cam(46);
-  return out(scene, c, (t) => { const y = lerp(16, 5.5, t / 2.2); dive(p, y); p.rotation.y = t * 0.35 - 0.4; band.set(0, -0.3, 1); w(t, y + 4, 1, 1.4); sm.position.set(0.9, y + 6.5, -0.9); sm.update(t + 0.6);
-    const s = shake(t, 1.2, 1); place(c, [lerp(9, 3, t / 2.2) + s[0] * 10, lerp(9, 5, t / 2.2) + s[1] * 10, lerp(46, 42, t / 2.2)], [0, lerp(5, 3, t / 2.2), 0]); return { bloom: 0.35 }; });
+  const scene = sky(ctx); deck(scene, 9, 5, 2.6, 3); const h = man(scene, 0, -0.05, 0.3, 0.75, 1.25); const c = cam(44);
+  return out(scene, c, (t) => { h.root.position.x = lerp(-1.1, 0.25, t / 2.35); walk(h, t, t * 6.2); h.setMouth(0.4); const u = easeOut(range(t, 0, 2.35)); place(c, [lerp(5, 2.6, u), lerp(3.6, 2.2, u), lerp(13, 9.6, u)], [0, lerp(0.7, 1.0, u), 0]); return { bloom: 0.35 }; });
 }
-// 2 stop a falling plane?!
+// 2 if your weight were zero?!
 function s2(ctx) {
-  const { scene, band } = rig(ctx); const p = jet(scene); const w = wind(scene); const q = tagAt(scene, '?!', 4.2, '#ffd23c', 5.6, 11, 0); const c = cam(46);
-  return out(scene, c, (t) => { const u = range(t, 0, 1.0); const y = t < 1.0 ? lerp(8, 0.2, u) : -4.6 * easeOut(range(t, 1.0, 1.89)); if (t < 1.0) { dive(p, y); band.set(0, -0.01); } else catchAt(p, band, y); w(t, 4, 1, 1.4, 1 - range(t, 1.0, 1.8)); pop(q, 16.8, 4.2, easeOut(range(t, 0.85, 1.15)));
-    const s = shake(t, t > 1 ? 6 * Math.exp(-(t - 1) * 4) + 0.3 : 0.6, 2); place(c, [s[0] * 10, 5 + s[1] * 10, lerp(46, 43, t / 1.9)], [0, 1.2, 0]); return { bloom: 0.35 }; });
+  const scene = sky(ctx); deck(scene, 7, 4.5, 2, 5); const sc = slab(2.3, 0.3, 1.8, 0xdfe6ee, [0, 0.1, 0], 0.12, { metalness: 0.4 }); scene.add(sc); scene.add(slab(1.3, 0.18, 0.12, 0x17212e, [0, 0.12, 0.93], 0.05)); const h = man(scene, 0, 0.25, 0, 0, 1.2); const tag = tagAt(scene, '0 KG', 0.85, '#ffd23c', 0, 3.45, 0); const c = cam(44);
+  return out(scene, c, (t) => { const k = easeInOut(range(t, 0.2, 1.3)); h.root.position.y = 0.25 + 0.28 * k + 0.04 * Math.sin(t * 4) * k; float(h, t, 0.45 * k); h.setMouth(0.2 + 0.5 * k); popH(tag, 0.85, easeOut(range(t, 0.45, 0.75))); place(c, [lerp(1.2, 0, t / 1.8), 2.0, lerp(9.6, 8.6, t / 1.8)], [0, 1.65, 0]); return { bloom: 0.4 }; });
 }
-// a man holding a small rubber band between both hands
-function holder(ctx) {
-  const scene = studio(ctx, [0x2b6fc4, 0x69ade8, 0xd6eefc], 0x8fb768); const h = man(scene, 0, 0, 0, 0, 1.3); const a = [0, 1].map(() => { const l = line(V(), V(0, 1, 0), 0.028, 0xe0a050); scene.add(l); return l; });
-  const hands = (t, st, y = 1.62) => { pose(h, t, { head: [0.08, 0, 0.04 * Math.sin(t * 3)] }); const w = 0.17 + 0.32 * st; ikArm(h, 'l', V(w, y, 0.46), V(1.2, 0.9, -0.2), V(0, 0, 1), 0.39, 0.435); ikArm(h, 'r', V(-w, y, 0.46), V(-1.2, 0.9, -0.2), V(0, 0, 1), 0.39, 0.435); a.forEach((l, i) => l.set(V(-w, y + (i ? 0.07 : -0.07), 0.52), V(w, y + (i ? 0.07 : -0.07), 0.52))); };
-  return { scene, h, hands, a };
-}
-// 3 many think it is easy
+// 3 many think you could
 function s3(ctx) {
-  const { scene, h, hands } = holder(ctx); const tag = tagAt(scene, 'gampang!', 0.46, '#ffd23c', 0, 2.95, 0); const c = cam(44);
-  return out(scene, c, (t) => { hands(t, 0.5 + 0.5 * Math.sin(t * 6)); h.setMouth(0.25 + 0.25 * Math.abs(Math.sin(t * 9))); pop(tag, 1.84, 0.46, easeOut(range(t, 0.9, 1.2)));
-    place(c, [lerp(0.8, 0.3, t / 1.75), 1.9, lerp(6.6, 6.0, t / 1.75)], [0, 1.58, 0]); return { dof: { focus: 6, aperture: 0.0008, maxblur: 0.006 }, bloom: 0.35 }; });
+  const scene = sky(ctx); deck(scene, 10, 4.5, 2.2, 7); const h = man(scene, -1, -0.05, 0.4, Math.PI / 2 - 0.35, 1.25); const tag = tagAt(scene, 'BISA!', 0.75, '#6dff8c', 0, 3.4, 0); const c = cam(44);
+  return out(scene, c, (t) => { h.root.position.x = lerp(-1.3, 0.8, t / 1.65); walk(h, t, t * 8, 0.65); h.setMouth(0.5); popH(tag, 0.75, easeOut(range(t, 0.55, 0.8))); place(c, [0.4, 1.7, lerp(9.8, 9, t / 1.65)], [0, 1.4, 0]); return { bloom: 0.35 }; });
 }
-// 4 just make a bigger band
+// 4 no weight, so you would not fall?
 function s4(ctx) {
-  const { scene, h, hands, a } = holder(ctx); const mat = new THREE.MeshStandardMaterial({ color: 0xd99a4e, roughness: 0.6 }); const big = new THREE.Mesh(new THREE.TorusGeometry(1, 0.075, 14, 80), mat); big.castShadow = true; scene.add(big); const fl = glowSprite(0xfff2c0, 5); fl.position.set(0, 1.7, -0.4); scene.add(fl); const ar = arrow(0xffd23c, 1.3); scene.add(ar); const c = cam(46);
-  return out(scene, c, (t) => { const u = easeInOut(range(t, 0.35, 1.7)); hands(t, 1); a.forEach(l => { l.visible = u < 0.02; }); h.setMouth(0.2 + 0.5 * u); const s = lerp(0.5, 3.1, u) * (1 + 0.04 * Math.sin(u * 22) * (u < 1 ? 1 : 0)); big.position.set(0, lerp(1.62, 3.35, u), lerp(0.5, -0.9, u)); big.scale.set(s, s * lerp(0.15, 1, u), s); big.visible = u >= 0.02; fl.material.opacity = Math.max(0, 1 - Math.abs(t - 0.45) * 3.5) * 0.8; ar.visible = t > 0.6; ar.set(0.4 + 1.8 * u); ar.position.set(2.1, 3.9 + u, 0);
-    place(c, [lerp(0.4, 0, t / 2.2), lerp(2.0, 2.9, u), lerp(6.4, 15.5, u)], [0, lerp(1.6, 2.7, u), 0]); return { bloom: 0.5 }; });
+  const scene = sky(ctx); deck(scene, 7, 4.5, 2, 9); const h = man(scene, 0, -0.05, 0.2, -0.15, 1.2); const ar = arrow(0xff3b30, 2.2); ar.rotation.z = Math.PI; ar.position.set(1.35, 2.5, 0.6); ar.set(1.0); scene.add(ar); const x = cross(1.1); x.position.set(1.35, 1.7, 1); scene.add(x); const tag = tagAt(scene, 'nggak jatuh?', 0.62, '#ffffff', 0, 3.5, 0); const c = cam(44);
+  return out(scene, c, (t) => { const u = easeOut(range(t, 0.5, 1.0)); pose(h, t, { head: [-0.05, 0.1, 0.1 * u], lSh: [-0.3 * u, 0, 0.16 + 0.55 * u], rSh: [-0.3 * u, 0, -0.16 - 0.55 * u], lEl: [-0.25 - 1.15 * u, 0, 0], rEl: [-0.25 - 1.15 * u, 0, 0] }); h.setMouth(0.25 + 0.2 * Math.abs(Math.sin(t * 8))); ar.visible = t > 0.9; const q = easeOut(range(t, 1.75, 2.0)); x.visible = q > 0; x.scale.setScalar(lerp(2, 1, q)); popH(tag, 0.62, easeOut(range(t, 1.8, 2.05))); place(c, [lerp(-1.6, -0.4, t / 2.8), 1.9, lerp(10.2, 9.2, t / 2.8)], [0.15, 1.55, 0]); return { bloom: 0.35 }; });
 }
-// 5 imagine a 70 tonne jet
+// 5 the problem: a cloud is not a soft mattress
 function s5(ctx) {
-  const scene = sky(ctx); countryside(scene, -16); const cl = puffClouds(scene, 9, 55, [-35, 35, -9, 14, -50, -22], 1.0); const p = jet(scene, 1.2); const tag = tagAt(scene, '± 70 TON', 2.3, '#ffd23c', 0, 6.3, 0); const c = cam(46);
-  return out(scene, c, (t) => { p.position.set(lerp(-1.2, 0.6, t / 1.9), 0.4 + 0.15 * Math.sin(t * 3), 0); p.rotation.set(0.1 * Math.sin(t * 2), -0.12, 0.03); cl.forEach((o, i) => { o.g.position.x -= 0.06 + (i % 3) * 0.02; }); pop(tag, 9.2, 2.3, easeOut(range(t, 0.7, 1.0)));
-    const u = easeInOut(t / 1.9); place(c, [lerp(17, 11, u), lerp(2, 3.5, u), lerp(17, 21, u)], [0, 1.0, 0]); return { bloom: 0.35 }; });
+  const scene = studio(ctx, [0x2b6fc4, 0x69ade8, 0xd6eefc], 0x7f9fc4); const bed = mattress(3.2, 2.2, 0.6); bed.position.set(0, 0.55, 0); scene.add(bed); for (const x of [-1.4, 1.4]) for (const z of [-0.9, 0.9]) scene.add(slab(0.22, 0.55, 0.22, 0x7a4a2c, [x, 0.27, z], 0.05)); const k = cumulus(3.6, 2.4, 0.9, 15, { n: 110 }); scene.add(k); const x = cross(3.0); x.position.set(0, 2.2, 1.5); scene.add(x); const tag = tagAt(scene, 'BUKAN KASUR', 0.85, '#ff6a5a', 0, 4.6, 0); const c = cam(44);
+  return out(scene, c, (t) => { const u = easeInOut(range(t, 0.9, 1.5)); k.position.set(0, lerp(3.2, 1.65, u) + 0.08 * Math.sin(t * 3), 0); const q = easeOut(range(t, 1.75, 2.0)); x.visible = q > 0; x.scale.setScalar(lerp(2, 1, q)); popH(tag, 0.85, easeOut(range(t, 1.85, 2.1))); const s = shake(t, t > 1.75 && t < 2.3 ? 3 : 0.3, 5); place(c, [lerp(3.5, 1.5, t / 2.7) + s[0] * 3, 3.6 + s[1] * 3, lerp(12, 11, t / 2.7)], [0, 2.0, 0]); return { bloom: 0.35 }; });
 }
-// 6 diving at 200 m/s
+// 6 only tiny droplets floating
 function s6(ctx) {
-  const scene = sky(ctx); countryside(scene, -34); const cl = puffClouds(scene, 12, 66, [-22, 22, -30, 24, -40, -14], 1.0); const p = jet(scene, 1.35); const w = wind(scene, 70, 3, [8, 18]); const t1 = tagAt(scene, '200 m/detik', 2.5, '#ffd23c', 0, 11.4, 0); const t2 = tagAt(scene, '= 720 km/jam', 1.9, '#ffffff', 0, 9.2, 0); const c = cam(46);
-  return out(scene, c, (t) => { dive(p, -4.2 + 0.2 * Math.sin(t * 21)); p.rotation.y = t * 0.5 - 0.7; w(t, 1, 1, 2.4); cl.forEach((o) => { o.g.position.y = ((o.y + 30 + t * 22) % 56) - 32; }); pop(t1, 10.4, 2.6, easeOut(range(t, 0.55, 0.85))); t2.material.opacity = range(t, 1.3, 1.6);
-    const s = shake(t, 2.2, 6); place(c, [s[0] * 12, 3 + s[1] * 12, lerp(36, 33, t / 2.5)], [0, 0.6, 0]); return { bloom: 0.35 }; });
+  const scene = sky(ctx, [0x2a5f9e, 0x78aede, 0xdcefff], { ground: null, far: false }); const dr = droplets(750, [9, 15, 9], 6, 0.075); scene.add(dr); const big = Array.from({ length: 5 }, (_, i) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.34 - i * 0.025, 32, 24), dr.material); b.position.set([-1.2, 1.35, 0.15, -0.9, 1.0][i], [3.9, 2.8, 0.6, -0.4, 5.0][i] - 1.5, [1.5, 0.8, 2.6, 0, -1][i]); scene.add(b); return b; }); const k = cumulus(9, 6, 3, 16, { n: 200 }); scene.add(k); const tag = tagAt(scene, 'tetesan air super kecil', 0.85, '#ffd23c', 0, 4.3, 2); const c = cam(46);
+  return out(scene, c, (t) => { dr.update(t); big.forEach((b, i) => { b.position.y += 0; b.scale.setScalar(1 + 0.04 * Math.sin(t * 3 + i)); }); const u = easeInOut(range(t, 0, 1.6)); k.position.set(0, 1 - 9 * u, lerp(3, -6, u)); k.visible = u < 0.9; popH(tag, 0.85, easeOut(range(t, 1.4, 1.7))); place(c, [Math.sin(t * 0.25) * 1.5, 2.2, lerp(22, 10.5, u) - 0.5 * range(t, 1.6, 3.75)], [0, 2.0, 0]); return { dof: { focus: 9.5, aperture: 0.0016, maxblur: 0.008 }, bloom: 0.5 }; });
 }
-// 7 about 1.4 billion joules of energy
+// 7 one cloud of one cubic kilometre
 function s7(ctx) {
-  const scene = studio(ctx, [0x07101f, 0x12264a, 0x2d5088], 0x1b2a44); scene.environmentIntensity = 0.6; const p = jet(scene, 1.15); const g = glowSprite(0xff8a20, 8); scene.add(g); const sp = sparks(150, { speed: 7, spread: 3, gravity: 0, life: 1.6, size: 0.16, seed: 71, dir: V(0, 0.2, 1), color: [1, 0.65, 0.2] }); scene.add(sp);
-  const t1 = tagAt(scene, '1,4 MILIAR', 2.3, '#ffd23c', 0, 16.4, 0); const t2 = tagAt(scene, 'JOULE', 1.7, '#ffffff', 0, 14.3, 0); const c = cam(46);
-  return out(scene, c, (t) => { dive(p, 2.6 + 0.1 * Math.sin(t * 30)); p.rotation.y = t * 0.4 - 0.6; const u = easeIn(range(t, 0.2, 2.0)); g.position.set(0, 3.2, 0.8); g.scale.setScalar(3 + 8 * u + Math.sin(t * 25) * 0.5 * u); g.material.opacity = 0.25 + 0.55 * u; sp.position.set(0, 3.5, 0); sp.update(t - 1.1); const q = easeOut(range(t, 1.0, 1.3)); pop(t1, 9.2, 2.3, q); pop(t2, 6.8, 1.7, q);
-    const s = shake(t, 0.3 + 3 * u, 7); place(c, [s[0] * 8, 8 + s[1] * 8, lerp(33, 29, t / 3.05)], [0, 7.2, 0]); return { bloom: 0.8 }; });
+  const scene = sky(ctx, DAY, { ground: -22, far: false }); const k = cumulus(8.4, 8.4, 6.5, 21, { n: 420 }); k.position.y = 3.4; scene.add(k); const cube = wireCube(9.4, 0xffd23c, 0.12); cube.position.y = 0.6; scene.add(cube); const tag = tagAt(scene, '1 km³', 2.6, '#ffd23c', 0, 9.6, 0); const c = cam(46);
+  return out(scene, c, (t) => { const u = easeOut(range(t, 0.35, 1.25)); cube.visible = u > 0; cube.scale.setScalar(lerp(1.6, 1, u)); cube.rotation.y = 0.5 + t * 0.12; k.rotation.y = t * 0.12; popH(tag, 2.6, easeOut(range(t, 1.2, 1.5))); place(c, [lerp(-7, -2, t / 2.55), 9, lerp(33, 30, t / 2.55)], [0, 2.0, 0]); return { bloom: 0.3 }; });
 }
-// 8 like 300+ kg of TNT
+// 8 about 500 tonnes of water
 function s8(ctx) {
-  const scene = studio(ctx, [0x3a1c14, 0x8a3c1c, 0xf09a50], 0x6a4a38); const spots = [[-2.2, 0], [0, 0], [2.2, 0], [-1.1, 1], [1.1, 1], [0, 2]]; const bs = spots.map(([x, row]) => { const b = tnt(1.05); b.userData.y = 0.85 + row * 1.65; b.position.x = x; scene.add(b); return b; }); const tag = tagAt(scene, '300+ kg TNT', 1.4, '#ffd23c', 0, 7.4, 0.5); const sub = tagAt(scene, 'energinya setara', 0.9, '#ffffff', 0, 8.9, 0.5); const fl = glowSprite(0xffd080, 10); fl.position.set(0, 3, -2.5); scene.add(fl); const c = cam(46);
-  return out(scene, c, (t) => { bs.forEach((b, i) => { const a = 0.1 + i * 0.2; const u = easeIn(range(t, a, a + 0.28)); b.visible = t > a; b.position.y = b.userData.y + (1 - u) * 9; b.rotation.z = Math.sin(t * 30 + i) * 0.02 * range(t, 2.3, 3.2); }); pop(tag, 5.6, 1.4, easeOut(range(t, 1.5, 1.8))); sub.material.opacity = range(t, 1.9, 2.2); fl.material.opacity = 0.35 + 0.45 * range(t, 2.2, 3.2) + 0.08 * Math.sin(t * 20);
-    const s = shake(t, t > 1.3 ? 1.2 : 0.4, 8); place(c, [lerp(-3, 0, t / 3.25) + s[0] * 5, 4.4 + s[1] * 5, lerp(17.5, 15.5, t / 3.25)], [0, 3.6, 0]); return { bloom: 0.65 }; });
+  const scene = sky(ctx, DAY, { ground: -22 }); const water = new THREE.MeshPhysicalMaterial({ color: 0x2f9fe8, transparent: true, opacity: 0.82, roughness: 0.08, clearcoat: 1, emissive: 0x0a3a66, emissiveIntensity: 0.6 }); const k = cumulus(9, 6, 3.5, 22, { n: 220 }); k.position.y = 9.5; scene.add(k); const blob = new THREE.Mesh(new THREE.SphereGeometry(2.7, 48, 32), water); scene.add(blob); const dr = droplets(260, [8, 8, 5], 8, 0.14); scene.add(dr); const tag = tagAt(scene, '± 500 TON', 2.8, '#ffd23c', 0, 13.4, 2); const sub = tagAt(scene, 'air', 1.8, '#ffffff', 0, 11.3, 2); const c = cam(46);
+  return out(scene, c, (t) => { dr.update(t); const u = easeInOut(range(t, 0.3, 1.7)); dr.position.y = lerp(8, 3.5, u); dr.scale.setScalar(1 - 0.85 * u); dr.visible = u < 0.95; blob.position.set(0, lerp(7, 3.8, u), 0); blob.scale.set(u * (1 + 0.05 * Math.sin(t * 9)), u * (1 - 0.05 * Math.sin(t * 9)), u); const p = easeOut(range(t, 1.5, 1.8)); popH(tag, 2.8, p); sub.material.opacity = range(t, 1.8, 2.1); place(c, [0, 5.5, lerp(32, 28, t / 2.75)], [0, 4.2, 0]); return { bloom: 0.45 }; });
 }
-// 9 to hold all of that you need at least...
+function cubeScene(ctx) { const scene = studio(ctx); const cube = wireCube(2.4, 0xffd23c, 0.045); cube.position.set(0, 1.22, 0); scene.add(cube); const glass = new THREE.Mesh(new THREE.BoxGeometry(2.38, 2.38, 2.38), new THREE.MeshPhysicalMaterial({ color: 0xbfe0ff, transparent: true, opacity: 0.12, roughness: 0.05, depthWrite: false })); glass.position.y = 1.22; scene.add(glass); const dr = droplets(150, [2.2, 2.2, 2.2], 9, 0.016); dr.position.y = 1.22; scene.add(dr); return { scene, cube, dr }; }
+// 9 yet in each cubic metre
 function s9(ctx) {
-  const scene = studio(ctx); const core = bandBall(2.4, 9); scene.add(core); const R = rng(91); const mat = new THREE.MeshStandardMaterial({ color: 0xe5a85c, roughness: 0.6 });
-  const fly = Array.from({ length: 26 }, (_, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.55 + R() * 0.4, 0.07, 8, 40), mat); scene.add(m); return { m, a: R() * 6.3, r: 6 + R() * 5, y: 1 + R() * 9, d: i / 26 * 1.9 }; }); const q = tagAt(scene, 'minimal ???', 1.2, '#ffd23c', 0, 8.6, 0); const c = cam(46);
-  return out(scene, c, (t) => { const k = lerp(0.3, 1, easeOut(range(t, 0, 2.7))); core.scale.setScalar(k); core.position.y = 2.4 * k; core.rotation.y = t * 1.5; fly.forEach(o => { const u = easeIn(range(t, o.d, o.d + 0.8)); const r = o.r * (1 - u); o.m.visible = u < 0.97; o.m.position.set(Math.cos(o.a + t) * r, lerp(o.y, 2.4 * k, u), Math.sin(o.a + t) * r * 0.5); o.m.rotation.set(t * 3 + o.a, t * 2, o.a); }); pop(q, 4.8, 1.2, easeOut(range(t, 1.6, 1.9)));
-    place(c, [lerp(3, 0, t / 2.75), 4.6, lerp(21, 18, t / 2.75)], [0, 3.7, 0]); return { bloom: 0.4 }; });
+  const { scene, dr } = cubeScene(ctx); const h = man(scene, 2.15, 0, 0.5, -0.5, 1.15); const tag = tagAt(scene, '1 m³', 0.8, '#ffd23c', -0.3, 3.45, 0); const c = cam(44);
+  return out(scene, c, (t) => { dr.update(t); pose(h, t, { head: [0.2, -0.45, 0], rSh: [-0.9, 0, -0.5], rEl: [-0.4, 0, 0] }); popH(tag, 0.8, easeOut(range(t, 0.5, 0.8))); place(c, [lerp(-2.2, -0.8, t / 2.15), 2.6, lerp(12, 10.8, t / 2.15)], [0.55, 1.5, 0]); return { bloom: 0.45 }; });
 }
-// 10 about 280 tonnes of rubber
+// 10 only half a gram
 function s10(ctx) {
-  const scene = studio(ctx); const core = bandBall(3.2, 10); scene.add(core); const h = man(scene, 2.4, 0, 3.6, -0.5, 0.95); const tag = tagAt(scene, '± 280 TON', 1.7, '#ffd23c', 0, 10.4, 0); const sub = tagAt(scene, 'karet', 1.0, '#ffffff', 0, 8.8, 0); const d = smoke(20, 10, { size: 1.1, spread: 6, rise: 0.8, life: 1.8, color: 0xc8d0dc }); d.position.set(0, 0.3, 1.5); scene.add(d); const c = cam(46);
-  return out(scene, c, (t) => { const T = 0.45; const u = easeIn(range(t, 0, T)); core.position.y = lerp(13, 3.15, u); core.scale.set(1 + 0.08 * Math.max(0, Math.sin(Math.PI * range(t, T, T + 0.3))), 1 - 0.09 * Math.max(0, Math.sin(Math.PI * range(t, T, T + 0.3))), 1); core.rotation.y = 0.4 + t * 0.2; d.update(t - T); const j = range(t, T, T + 0.2); pose(h, t, { neck: [-0.25, 0, 0], head: [-0.15, 0, 0], lSh: [-0.8 * j, 0, 0.8 * j + 0.16], rSh: [-0.8 * j, 0, -0.8 * j - 0.16] }); h.setMouth(0.15 + 0.45 * j); const q = easeOut(range(t, 0.65, 0.95)); pop(tag, 6.8, 1.7, q); pop(sub, 4, 1.0, q);
-    const s = shake(t, t > T ? 7 * Math.exp(-(t - T) * 4) + 0.3 : 0.3, 10); place(c, [s[0] * 6, 5.2 + s[1] * 6, lerp(23, 21, t / 2.5)], [0, 4.5, 0]); return { bloom: 0.4 }; });
+  const { scene, dr } = cubeScene(ctx); const tag = tagAt(scene, '0,5 gram', 0.95, '#ffd23c', 0, 3.75, 0); const sub = tagAt(scene, 'per meter kubik', 0.5, '#ffffff', 0, 3.02, 0); const d = drop(0.22); scene.add(d); const c = cam(44);
+  return out(scene, c, (t) => { dr.update(t); const u = easeInOut(range(t, 0.15, 0.9)); dr.scale.setScalar(1 - 0.8 * u); d.visible = u > 0.4; d.scale.setScalar(0.3 * easeOut(range(t, 0.6, 0.95))); d.position.set(0, 1.25 + 0.05 * Math.sin(t * 5), 0); const p = easeOut(range(t, 0.45, 0.7)); popH(tag, 0.95, p); popH(sub, 0.5, p); place(c, [lerp(0.8, 0.2, t / 1.6), 2.5, lerp(9.6, 8.8, t / 1.6)], [0, 1.95, 0]); return { bloom: 0.6 }; });
 }
-// 11 four times the weight of the plane: a balance scale
+// 11 about ten drops!
 function s11(ctx) {
-  const scene = studio(ctx); const steel = new THREE.MeshStandardMaterial({ color: 0xb9c3d1, metalness: 0.7, roughness: 0.35 }); const base = new THREE.Mesh(new THREE.ConeGeometry(1.3, 5, 4), steel); base.position.y = 2.5; scene.add(base); const beam = slab(9.4, 0.3, 0.5, 0xf5b82e, [0, 5.1, 0], 0.1); scene.add(beam);
-  const pans = [-1, 1].map(s => { const g = new THREE.Group(); const pl = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 1.8, 0.25, 40), steel); g.add(pl); scene.add(g); return g; });
-  const p = jetliner(); p.scale.setScalar(0.62); p.rotation.y = -0.45; p.position.y = 0.7; pans[0].add(p); const b = bandBall(1.9, 11); b.position.y = 2.0; pans[1].add(b); const tag = tagAt(scene, '4 × LEBIH BERAT', 2.9, '#ffd23c', 0, 11.6, 0); const c = cam(46);
-  return out(scene, c, (t) => { b.position.y = 2.0 + (1 - easeIn(range(t, 0.05, 0.4))) * 8; const k = easeOut(range(t, 0.4, 0.75)); const a = -0.3 * k + 0.05 * Math.sin(t * 14) * Math.exp(-Math.max(0, t - 0.7) * 3) * k; beam.rotation.z = a; pans.forEach((g, i) => { const s = i ? 1 : -1; g.position.set(s * 4.4 * Math.cos(a), 5.2 + s * 4.4 * Math.sin(a), 0); }); pop(tag, 11.6, 2.9, easeOut(range(t, 0.8, 1.1)));
-    const s = shake(t, t > 0.4 && t < 0.9 ? 4 : 0.3, 11); place(c, [s[0] * 5, 6 + s[1] * 5, lerp(30, 28, t / 2.15)], [0, 5.4, 0]); return { bloom: 0.4 }; });
+  const scene = studio(ctx, [0x08243e, 0x145a8c, 0x6fc2e8], 0x1f4a6e); const ds = Array.from({ length: 10 }, (_, i) => { const d = drop(0.46); const x = (i % 5 - 2) * 1.12, y = i < 5 ? 4.1 : 2.2; d.userData = { x, y }; scene.add(d); return d; }); const ns = ds.map((d, i) => tagAt(scene, String(i + 1), 0.45, '#ffffff', d.userData.x, d.userData.y - 0.72, 0.5)); const tag = tagAt(scene, '± 10 TETES', 1.0, '#ffd23c', 0, 6.5, 0); const c = cam(44);
+  return out(scene, c, (t) => { ds.forEach((d, i) => { const a = 0.08 + i * 0.13; const u = easeOut(range(t, a, a + 0.2)); d.visible = ns[i].visible = u > 0; d.position.set(d.userData.x, d.userData.y + (1 - u) * 1.6 + 0.04 * Math.sin(t * 5 + i), 0); d.rotation.y = t + i; }); popH(tag, 1.0, easeOut(range(t, 1.45, 1.7))); place(c, [0, 3.9, lerp(18, 16.8, t / 2.55)], [0, 3.5, 0]); return { bloom: 0.55 }; });
 }
-// 12 so the plane does not snap when caught
+// 12 but there is a stranger problem
 function s12(ctx) {
-  const { scene, band } = rig(ctx); const p = jet(scene); const t1 = tagAt(scene, 'JANGAN PATAH!', 3.4, '#ff6a5a', 0, 13.6, 0); const g = tagAt(scene, 'batas ± 2,5 g', 2.4, '#ffffff', 0, 10.8, 0); const sp = sparks(60, { speed: 5, spread: 3, gravity: -5, life: 0.8, size: 0.16, seed: 12, dir: V(0, 0, 1) }); scene.add(sp); const c = cam(46);
-  return out(scene, c, (t) => { const y = lerp(-1, -6, easeOut(range(t, 0, 2.7))); catchAt(p, band, y); const k = 0.6 + 0.4 * Math.sin(t * 16); p.flex(k * range(t, 0.1, 0.8)); p.position.x += Math.sin(t * 43) * 0.05; sp.position.set(0, y + 4.4, 0.7); sp.update((t % 0.9)); pop(t1, 13.6, 3.4, easeOut(range(t, 0.55, 0.85))); g.material.opacity = range(t, 1.3, 1.6);
-    const s = shake(t, 2, 12); place(c, [lerp(10, 6, t / 2.75) + s[0] * 10, 4 + s[1] * 10, lerp(39, 36, t / 2.75)], [0, 2.2, 0]); return { bloom: 0.45 }; });
+  const scene = sky(ctx, DARK, { ground: null, far: false }); scene.environmentIntensity = 0.5; deck(scene, 6.5, 4, 2, 31); const h = man(scene, 0, 0.35, 0.2, -0.25, 1.2); const sign = new THREE.Group(); const tri = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.18, 3), new THREE.MeshStandardMaterial({ color: 0xffc21f, emissive: 0xff9a00, emissiveIntensity: 0.8 })); tri.rotation.x = Math.PI / 2; tri.rotation.y = Math.PI; sign.add(tri); scene.add(sign); const ex = tagAt(scene, '!', 1, '#2a1400', 0, 0, 0); const c = cam(44);
+  return out(scene, c, (t) => { float(h, t, 0.5); const w = range(t, 0.9, 1.4); h.setMouth(0.15 + 0.35 * w); h.root.position.y = 0.35 + 0.08 * Math.sin(t * 2.2); const q = easeOut(range(t, 1.1, 1.4)); sign.visible = ex.visible = q > 0; sign.scale.setScalar(0.55 * lerp(2, 1, q)); sign.position.set(0, 3.95, 0); ex.position.set(0, 3.86, 0.4); ex.scale.set(2.6, 0.65, 1); const u = easeInOut(t / 2.95); place(c, [lerp(2.4, 0.6, u), lerp(1.4, 1.9, u), lerp(11.5, 9.6, u)], [0, 2.0, 0]); return { bloom: 0.55 }; });
 }
-// 13 the band must stretch about 8 km
+function floorShot(ctx) { const scene = studio(ctx, [0x1a2c4c, 0x2f4d7c, 0x6a8ab8], 0x8a6a4a); const R = rng(44); for (let i = -9; i <= 9; i++) scene.add(slab(0.05, 0.02, 16, 0x5a4230, [i * 1.2 + R() * 0.2, 0.01, 0], 0.008)); const f = shoe(); scene.add(f); return { scene, f }; }
+const sideArrow = (scene, color, s) => { const a = arrow(color, s); scene.add(a); return a; };
+// 13 to walk, your foot needs friction
 function s13(ctx) {
-  const { scene, band } = rig(ctx); const p = jet(scene); const r = ruler(0, -15, 0xffd23c, 0.28); r.position.set(6.2, 0, 1.5); scene.add(r); const tag = tagAt(scene, '± 8 km', 3.4, '#ffd23c', 3.6, 9.8, 2); const c = cam(46);
-  return out(scene, c, (t) => { const u = easeInOut(range(t, 0.1, 3.0)); const y = lerp(-2, -15, u); catchAt(p, band, y); band.set(0, y, 1.0, 1 - 0.4 * u); r.set(u); pop(tag, 14.4, 3.6, easeOut(range(t, 1.7, 2.0)));
-    place(c, [lerp(7, 2, t / 3.8), lerp(5, 1, u), lerp(46, 55, u)], [0, lerp(0, -4.5, u), 0]); return { bloom: 0.35 }; });
+  const { scene, f } = floorShot(ctx); const a = sideArrow(scene, 0x6dff8c, 2.6); a.rotation.z = -Math.PI / 2; a.position.set(-2.0, 0.42, 1.5); const tag = tagAt(scene, 'GESEKAN', 1.2, '#6dff8c', 0, 7.0, 1); const sp = sparks(60, { speed: 3.5, spread: 1.6, gravity: -5, life: 0.5, size: 0.11, seed: 45, dir: V(-1, 0.6, 0.4) }); scene.add(sp); const c = cam(44);
+  return out(scene, c, (t) => { const ph = (t * 0.85) % 1; const lift = ph < 0.45 ? Math.sin(ph / 0.45 * Math.PI) : 0; f.position.set(ph < 0.45 ? lerp(-0.9, 0.5, ph / 0.45) : lerp(0.5, -0.9, (ph - 0.45) / 0.55), lift * 0.9, 0); f.rotation.z = -lift * 0.18; a.visible = lift === 0 && t > 0.9; a.set(2.2 + 0.2 * Math.sin(t * 14)); sp.position.set(f.position.x - 1.2, 0.1, 0.9); sp.visible = lift === 0; sp.update((ph - 0.45) * 1.1); popH(tag, 1.2, easeOut(range(t, 1.5, 1.8))); place(c, [lerp(3.5, 1.5, t / 3), 4.2, lerp(17, 15.5, t / 3)], [0.2, 2.8, 0]); return { bloom: 0.45 }; });
 }
-const DARK = [0x07060f, 0x241430, 0x7a2f38];
-// 14 but there is a big problem
+// 14 friction needs a push into the floor
 function s14(ctx) {
-  const { scene, band } = rig(ctx, DARK); scene.environmentIntensity = 0.55; const p = jet(scene); const sign = new THREE.Group(); const tri = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.18, 3), new THREE.MeshStandardMaterial({ color: 0xffc21f, emissive: 0xff9a00, emissiveIntensity: 0.8 })); tri.rotation.x = Math.PI / 2; tri.rotation.y = Math.PI; sign.add(tri); scene.add(sign); const ex = tagAt(scene, '!', 1, '#2a1400', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { catchAt(p, band, -9); band.glow(0.08 + 0.1 * Math.sin(t * 8)); const q = easeOut(range(t, 0.95, 1.25)); sign.visible = ex.visible = q > 0; sign.scale.setScalar(2.1 * lerp(2, 1, q)); sign.position.set(0, 7, 0.5); ex.position.set(0, 6.65, 1.4); ex.scale.set(9, 2.25, 1);
-    const u = easeInOut(t / 2.6); place(c, [lerp(6, 1, u), lerp(2, 0, u), lerp(45, 38, u)], [0, -1.2, 0]); return { bloom: 0.55 }; });
+  const { scene, f } = floorShot(ctx); const down = sideArrow(scene, 0xff5a3c, 3.4); down.rotation.z = Math.PI; down.position.set(2.0, 4.8, 0.9); const a = sideArrow(scene, 0x6dff8c, 2.6); a.rotation.z = -Math.PI / 2; a.position.set(-1.8, 0.42, 1.5); const t1 = tagAt(scene, 'TEKANAN', 1.1, '#ff8a6a', 0, 7.0, 1); const c = cam(44);
+  return out(scene, c, (t) => { f.position.set(0, 0, 0); const u = easeOut(range(t, 0.25, 0.9)); down.visible = u > 0; down.set(0.2 + 2.6 * u + 0.15 * Math.sin(t * 12)); a.set(0.4 + 2.3 * easeOut(range(t, 0.8, 1.5))); a.visible = t > 0.8; popH(t1, 1.1, easeOut(range(t, 0.55, 0.85))); const s = shake(t, t > 0.8 && t < 1.2 ? 3 : 0.3, 14); place(c, [lerp(1.5, 0.5, t / 2.3) + s[0] * 4, 4.0 + s[1] * 4, lerp(16.5, 15.5, t / 2.3)], [0.3, 2.8, 0]); return { bloom: 0.45 }; });
 }
-// energy motes streaming from points around into the band
-function motes(scene, n = 90, seed = 15) { const R = rng(seed); const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc04a, toneMapped: false }), n); m.frustumCulled = false; scene.add(m); const d = Array.from({ length: n }, () => [R(), R() * 2 - 1, R(), R() * 6.3]); const o = new THREE.Object3D(); return (t, y, k) => { d.forEach(([ph, x, v, a], i) => { const q = (ph + t * (0.6 + v * 0.6)) % 1; const bx = x * 8.5, by = y * (1 - Math.abs(x)); o.position.set(bx + Math.cos(a) * 5 * (1 - q), by + Math.sin(a) * 6 * (1 - q), Math.sin(a * 3) * 2 * (1 - q)); o.scale.setScalar(k * (0.4 + q)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.instanceMatrix.needsUpdate = true; }; }
-// 15 rubber does not throw energy away
+// 15 without weight that push is gone
 function s15(ctx) {
-  const { scene, band } = rig(ctx, DARK); scene.environmentIntensity = 0.55; const p = jet(scene); const mo = motes(scene); const c = cam(46);
-  return out(scene, c, (t) => { catchAt(p, band, -9); band.glow(0.2 + 0.7 * range(t, 0, 2.1)); mo(t, -9, 1);
-    place(c, [lerp(-8, -4, t / 2.1), lerp(-1, 1, t / 2.1), lerp(37, 34, t / 2.1)], [0, -2.8, 0]); return { bloom: 0.75 }; });
+  const { scene, f } = floorShot(ctx); const down = sideArrow(scene, 0xff5a3c, 3.4); down.rotation.z = Math.PI; down.position.set(2.0, 5.6, 0.9); const t1 = tagAt(scene, 'TEKANAN = 0', 1.2, '#ff8a6a', 0, 7.8, 1); const c = cam(44);
+  return out(scene, c, (t) => { const u = easeInOut(range(t, 0.3, 1.5)); f.position.set(0.3 * u, 1.5 * u + 0.08 * Math.sin(t * 4) * u, 0); f.rotation.z = 0.14 * u; down.set(Math.max(0.02, 2.6 * (1 - u))); down.visible = u < 0.92; popH(t1, 1.2, easeOut(range(t, 1.35, 1.65))); place(c, [lerp(0.5, -1.5, t / 2.45), 3.6, lerp(16, 16.8, t / 2.45)], [0.3, 3.3, 0]); return { bloom: 0.45 }; });
 }
-// 16 it stores it: a battery fills up
+// 16 and the air still pushes you up
 function s16(ctx) {
-  const scene = studio(ctx, [0x07101f, 0x12264a, 0x2d5088], 0x1b2a44); const glass = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 6.2, 40), new THREE.MeshPhysicalMaterial({ color: 0xbfe0ff, transparent: true, opacity: 0.2, roughness: 0.05, depthWrite: false })); glass.position.y = 3.9; scene.add(glass); for (const y of [0.65, 7.15]) scene.add(slab(4.5, 0.55, 4.5, 0x8b96a8, [0, y, 0], 0.25, { metalness: 0.7 })); scene.add(slab(1.3, 0.6, 1.3, 0x8b96a8, [0, 7.65, 0], 0.15, { metalness: 0.7 }));
-  const fill = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 1, 40), new THREE.MeshStandardMaterial({ color: 0xff9a1f, emissive: 0xff6a00, emissiveIntensity: 0.9 })); scene.add(fill); const loop = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.28, 16, 80), new THREE.MeshStandardMaterial({ color: 0xd99a4e, emissive: 0xff5a14, emissiveIntensity: 0.4 })); loop.rotation.x = Math.PI / 2 - 0.2; scene.add(loop); const tag = tagAt(scene, 'TERSIMPAN!', 1.4, '#ffd23c', 0, 10.2, 0); const c = cam(46);
-  return out(scene, c, (t) => { const u = easeInOut(range(t, 0.05, 1.3)); const H = 0.2 + 5.7 * u; fill.scale.y = H; fill.position.y = 0.95 + H / 2; loop.position.y = 1.2 + 5.4 * u; loop.scale.setScalar(1 + 0.04 * Math.sin(t * 20)); pop(tag, 5.6, 1.4, easeOut(range(t, 0.6, 0.9)));
-    place(c, [lerp(3, 0.5, t / 1.7), 6, lerp(22, 20, t / 1.7)], [0, 5, 0]); return { bloom: 0.8 }; });
+  const scene = sky(ctx); deck(scene, 7, 4.5, 2, 33, 0, -0.9); const h = man(scene, 0, 0, 0.2, 0, 1.2); const as = [[-1.15, 0], [1.15, 0.15], [-0.65, 0.35], [0.7, 0.5], [0, 0.65]].map(([x, d], i) => { const a = upArrow(scene, 1.25); return { a, x, d, z: i === 4 ? -0.8 : 0.5 }; }); const tag = tagAt(scene, 'udara mendorong', 0.85, '#7fe6ff', 0, 4.0, 0); const c = cam(44);
+  return out(scene, c, (t) => { const y = 0.1 + 0.55 * easeInOut(t / 2.65); h.root.position.y = y; float(h, t, 0.85); h.setMouth(0.35); as.forEach(({ a, x, d, z }, i) => { const q = (t * 0.9 + d) % 1; a.visible = t > d * 0.7; a.position.set(x, y - 1.5 + q * 1.1 - (i === 4 ? 0.2 : 0), z); a.set(0.35 + 0.35 * Math.sin(Math.PI * q)); }); popH(tag, 0.85, easeOut(range(t, 1.1, 1.4))); place(c, [lerp(-2, -0.5, t / 2.65), 1.7, lerp(11, 10, t / 2.65)], [0, 1.65, 0]); return { bloom: 0.55 }; });
 }
-// 17 the moment the plane stops
+// 17 just like a balloon
 function s17(ctx) {
-  const { scene, band } = rig(ctx); const p = jet(scene); const tag = tagAt(scene, 'BERHENTI', 3.0, '#ffffff', 0, 6.8, 0); const c = cam(46);
-  return out(scene, c, (t) => { const y = lerp(-8, -11.5, easeOut(range(t, 0, 0.8))); catchAt(p, band, y); band.glow(0.55 + 0.35 * range(t, 0.8, 1.6)); const j = range(t, 0.8, 1.6); p.position.x += Math.sin(t * 55) * 0.07 * j; pop(tag, 12, 3.0, easeOut(range(t, 0.65, 0.9)));
-    const s = shake(t, 0.3 + 2 * j, 17); place(c, [s[0] * 10, 1 + s[1] * 10, lerp(40, 36, t / 1.6)], [0, -3.2, 0]); return { bloom: 0.6 }; });
+  const scene = sky(ctx); deck(scene, 7, 4.5, 2, 35, 0, -1.2); const h = man(scene, -0.85, 0.2, 0.2, 0.2, 1.1); const b = balloon(0.85, 0xe8453c); scene.add(b); const s = line(V(), V(0, 1, 0), 0.02); scene.add(s); const c = cam(44);
+  return out(scene, c, (t) => { const y = 0.2 + t * 0.35; h.root.position.y = y; float(h, t, 0.85, { head: [-0.05, 0.4, 0] }); h.setMouth(0.4); b.position.set(1.05 + 0.08 * Math.sin(t * 3), 2.3 + t * 0.35, 0); s.set(V(b.position.x, b.position.y - 0.95, 0), V(1.15, b.position.y - 2.3, 0)); place(c, [lerp(1, 0.2, t / 1.45), 2.1, lerp(10.4, 9.6, t / 1.45)], [0.1, 1.9, 0]); return { bloom: 0.45 }; });
 }
-// launch: band snaps up and throws the plane back
-function fire(ctx, c0 = DAY) { const r = rig(ctx, c0); const p = jet(r.scene); const w = wind(r.scene, 60, 18, [9, 20]); const fl = glowSprite(0xfff0c0, 14); r.scene.add(fl); return { ...r, p, w, fl }; }
-// 18 all that energy is released again
+// 18 a force like about 80 grams
 function s18(ctx) {
-  const { scene, band, p, w, fl } = fire(ctx); const sp = sparks(150, { speed: 13, spread: 3, gravity: -6, life: 1.4, size: 0.22, seed: 18, dir: V(0, 1, 0.4), color: [1, 0.75, 0.3] }); scene.add(sp); const tag = tagAt(scene, 'DILEPAS!', 3.2, '#ffd23c', 0, -5.2, 2); const c = cam(46);
-  return out(scene, c, (t) => { const T = 0.7; const u = easeIn(range(t, T, T + 0.35)); const y = t < T ? -11.5 - 0.4 * range(t, 0, T) : lerp(-11.9, 0.5, u); if (t < T + 0.35) { catchAt(p, band, y); p.position.x += Math.sin(t * 60) * 0.08; } else { const v = t - T - 0.35; band.set(0, 3.5 * Math.sin(v * 18) * Math.exp(-v * 3) + 0.001); dive(p, 0.7 + v * 9); } band.glow(Math.max(0, 0.9 - range(t, T, T + 0.8))); w(t, 2, -1, 2.5, u); sp.position.set(0, -1, 0.5); sp.update(t - T - 0.25); fl.position.set(0, 0, 1); fl.material.opacity = Math.max(0, 1 - Math.abs(t - T - 0.3) * 4); pop(tag, 12.8, 3.2, easeOut(range(t, 1.15, 1.4)));
-    const s = shake(t, t > T ? 7 * Math.exp(-(t - T) * 2) + 0.5 : 1.5, 18); place(c, [s[0] * 10, 1 + s[1] * 10, lerp(40, 46, range(t, T, 2))], [0, lerp(-3.2, 2, easeInOut(range(t, T, 1.8))), 0]); return { bloom: 0.8 }; });
+  const scene = sky(ctx); deck(scene, 7, 4.5, 2, 37, 0, -1.2); const h = man(scene, 0, 0.1, 0, 0, 1.15); const a = upArrow(scene, 3.0, 0x7fe6ff); a.position.set(1.35, 0.5, 0.6); const tag = tagAt(scene, '± 80 gram', 0.85, '#ffd23c', 0, 4.15, 0); const sub = tagAt(scene, 'gaya ke atas', 0.5, '#ffffff', 0, 3.5, 0); const c = cam(44);
+  return out(scene, c, (t) => { h.root.position.y = 0.1 + 0.18 * t; float(h, t, 0.8); h.setMouth(0.25); a.set(0.2 + 1.5 * easeOut(range(t, 0.2, 1.1))); const p = easeOut(range(t, 1.2, 1.5)); popH(tag, 0.85, p); popH(sub, 0.5, p); place(c, [lerp(-0.8, 0.4, t / 2.9), 2.1, lerp(11, 10, t / 2.9)], [0.15, 2.0, 0]); return { bloom: 0.55 }; });
 }
-// 19 the plane is shot back into the sky
+// 19 so slowly you rise!
 function s19(ctx) {
-  const scene = sky(ctx, [0x0b2a66, 0x3a7fd0, 0xcdeaff]); countryside(scene, -42); const cl = puffClouds(scene, 14, 19, [-22, 22, -30, 26, -40, -12], 1.1); const p = jet(scene, 1.35); const w = wind(scene, 70, 19, [8, 18]); const sm = smoke(22, 19, { size: 1.0, spread: 0.7, rise: -8, life: 1.3, color: 0xffffff }); scene.add(sm); const tag = tagAt(scene, 'BALIK KE LANGIT!', 3.0, '#ffd23c', 0, 14.0, 0); const c = cam(46);
-  return out(scene, c, (t) => { dive(p, -3.4 + t * 1.5); p.rotation.y = t * 2.2; w(t, 1, -1, 2.4); cl.forEach((o) => { o.g.position.y = ((o.y + 26 - t * 24) % 56 + 56) % 56 - 30; }); sm.position.set(0, -4 + t * 1.5, 0); sm.update(t + 0.6); pop(tag, 12, 3.0, easeOut(range(t, 0.55, 0.85)));
-    const s = shake(t, 2, 19); place(c, [s[0] * 10, -1 + s[1] * 10, 36], [0, 2.6, 0]); return { bloom: 0.4 }; });
+  const scene = sky(ctx); deck(scene, 7, 4.5, 2.2, 39); const h = man(scene, 0, 0, 0.3, 0.25, 1.2); const tag = tagAt(scene, 'NAIK!', 0.9, '#ffd23c', 0, 5.0, 0); const pf = Array.from({ length: 14 }, (_, i) => { const g = glowSprite(0xffffff, 0.5); scene.add(g); return g; }); const c = cam(46);
+  return out(scene, c, (t) => { const y = 2.1 * easeIn(range(t, 0.1, 2.15)); h.root.position.y = y; float(h, t, range(t, 0, 0.8)); h.setMouth(0.3 + 0.4 * range(t, 0.4, 1)); pf.forEach((g, i) => { const q = range(t, 0.15 + i * 0.03, 1.5 + i * 0.03); const a = i / 14 * 6.3; g.position.set(Math.cos(a) * (0.3 + q * 1.8), 0.1 + q * 0.4, Math.sin(a) * (0.3 + q)); g.material.opacity = q > 0 ? 0.5 * (1 - q) : 0; }); popH(tag, 0.9, easeOut(range(t, 0.85, 1.1))); place(c, [1.4, lerp(1.1, 2.0, t / 2.15), 11.5], [0, lerp(1.7, 2.6, t / 2.15), 0]); return { bloom: 0.5 }; });
 }
-// 20 like a giant catapult
+// 20 in one minute about twenty metres
 function s20(ctx) {
-  const { scene, band, p } = fire(ctx); const sm = Array.from({ length: 22 }, () => { const g = glowSprite(0xffffff, 1.8); scene.add(g); return g; }); const c = cam(50);
-  return out(scene, c, (t) => { band.set(0, 3 * Math.sin(t * 14) * Math.exp(-t * 1.6) + 0.001); const y = 3 + 24 * easeOut(range(t, 0, 2.0)); dive(p, y, t * 1.2); p.rotation.z = -Math.PI / 2 - 0.05 * t; sm.forEach((g, i) => { const q = i / 22; g.position.set(t * 1.2 * q, lerp(0.5, y, q), -0.3); g.material.opacity = 0.55 * q; g.scale.setScalar(2.4 - q * 1.2); });
-    const u = easeInOut(t / 2.0); place(c, [lerp(5, 12, u), lerp(3, -5, u), lerp(48, 62, u)], [0, lerp(5, 12, u), 0]); return { bloom: 0.4 }; });
+  const scene = sky(ctx, DAY, { ground: -60, sh: 22 }); deck(scene, 9, 6, 2.6, 41); const h = man(scene, -1.4, 0, 0.2, 0.2, 1.7); const r = ruler(0, 12, 0xffd23c, 0.16); r.position.set(2.2, 0, 0); scene.add(r); const tag = tagAt(scene, '20 m', 3.2, '#ffd23c', 0, 18.4, 0); const sub = tagAt(scene, 'dalam 1 menit', 1.9, '#ffffff', 0, 15.8, 0); const c = cam(46);
+  return out(scene, c, (t) => { const u = easeInOut(range(t, 0.4, 2.4)); h.root.position.y = 9.2 * u + 0.3; float(h, t, 1); r.set(Math.max(0.03, u)); const n = Math.round(20 * u); popH(tag, 3.2, easeOut(range(t, 1.7, 2.0))); sub.material.opacity = range(t, 0.25, 0.55); place(c, [lerp(2, 0, t / 2.85), 8.5, lerp(31, 33, t / 2.85)], [0, 8.2, 0]); return { bloom: 0.4 }; });
 }
-function sea(ctx, c = DAY) { const scene = mk(ctx, 20, [-10, 18, 14]); noGround(scene); setSky(scene, c[0], c[1], c[2], 0x12608f); const o = ocean(scene, { y: -2.5, size: 300 }); const cv = carrier(); scene.add(cv); puffClouds(scene, 8, 77, [-80, 80, 12, 34, -110, -70], 2.2); return { scene, o }; }
-// jet landing on the deck and caught by the wire; x = nose-to-tail position
-function landing(scene) { const j = fighter(); scene.add(j); const m = [0, 1].map(() => { const l = line(V(), V(0, 1, 0), 0.07, 0xf5f5f5); scene.add(l); return l; }); const hook = line(V(), V(0, 1, 0), 0.07, 0x20262e); scene.add(hook);
-  return (x, y) => { j.position.set(x, y, 0); const caught = x > -2.4 && y < 1.2; const mx = caught ? x - 2.4 : -4; m[0].set(V(-4, 0.15, -3.9), V(Math.max(-4, mx), 0.15, 0)); m[1].set(V(Math.max(-4, mx), 0.15, 0), V(-4, 0.15, 3.9)); hook.visible = y < 2.5; hook.set(V(x - 1.4, y - 0.2, 0), V(Math.max(x - 2.4, -20), 0.15, 0)); return j; }; }
-// 21 an aircraft carrier knows the secret
+// 21 your legs pedal but there is nothing to step on
 function s21(ctx) {
-  const { scene, o } = sea(ctx); const land = landing(scene); const tag = tagAt(scene, 'KAPAL INDUK', 2.8, '#ffd23c', 0, 10.6, 0); const c = cam(46);
-  return out(scene, c, (t) => { o.wave(t, 0.3); const u = range(t, 0, 1.5); const x = t < 1.5 ? lerp(-18, -1.5, u) : -1.5 + 7 * easeOut(range(t, 1.5, 2.25)); const j = land(x, lerp(6.5, 1.05, easeOut(u))); j.rotation.z = lerp(0.12, 0, u); pop(tag, 11.2, 2.8, easeOut(range(t, 0.3, 0.6)));
-    const v = easeInOut(t / 2.25); place(c, [lerp(22, 20, v), lerp(12, 10, v), lerp(20, 23, v)], [lerp(-3, 1, v), 2.2, 0]); return { bloom: 0.35 }; });
+  const scene = sky(ctx); const k = deck(scene, 7, 4.5, 2, 43, 0, -3.4); const h = man(scene, 0, 0.3, 0, Math.PI / 2 - 0.55, 1.25); const w = tagAt(scene, 'nggak ada pijakan!', 0.85, '#ffffff', 0, 4.15, 0); const c = cam(44);
+  return out(scene, c, (t) => { const ph = t * 13; const s = Math.sin(ph), co = Math.cos(ph); pose(h, t, { lHip: [-0.5 - 0.75 * s, 0, 0.07], rHip: [-0.5 + 0.75 * s, 0, -0.07], lKn: [0.95 + 0.7 * co, 0, 0], rKn: [0.95 - 0.7 * co, 0, 0], lSh: [-0.9 + 1.1 * s, 0, 0.5], rSh: [-0.9 - 1.1 * s, 0, -0.5], lEl: [-0.8, 0, 0], rEl: [-0.8, 0, 0], head: [0.35, 0, 0] }); h.setMouth(0.4 + 0.3 * Math.abs(s)); h.root.position.y = 0.45 + 0.22 * t; popH(w, 0.85, easeOut(range(t, 1.9, 2.2))); place(c, [lerp(1.5, -0.8, t / 3.55), 1.8, lerp(10.4, 9.6, t / 3.55)], [0, 1.9 + 0.12 * t, 0]); return { bloom: 0.45 }; });
 }
-// cutaway under the deck
-function below(ctx) { const scene = studio(ctx, [0x101c30, 0x24385c, 0x46648e], 0x2a3a56); scene.add(slab(12, 0.5, 5, 0x33383f, [0, 13.4, 0], 0.08)); const j = fighter(); scene.add(j); const hy = hydraulic(); hy.rotation.z = Math.PI / 2; hy.position.set(0, 4.6, 0); scene.add(hy); const wire = [0, 1].map(() => { const l = line(V(), V(0, 1, 0), 0.07, 0xf5f5f5); scene.add(l); return l; });
-  return { scene, hy, set: (k) => { const x = lerp(-3.4, 2.2, k); j.position.set(x, 14.7, 0); hy.set(k); const top = 4.6 + lerp(1.9, -0.9, k) + 5.6; wire[0].set(V(0.55, top, 0.2), V(0.55, 13.4, 0.2)); wire[1].set(V(0.55, 13.9, 0.2), V(x - 1.6, 13.9, 0.2)); } }; }
-// 22 the arresting wire runs into a hydraulic engine
+// 22 so can you walk on a cloud?
 function s22(ctx) {
-  const r = below(ctx); const { scene } = r; const a = tagAt(scene, 'kabel', 1.5, '#ffffff', -2.8, 11.3, 1.5); const b = tagAt(scene, 'mesin hidrolik', 1.45, '#ffd23c', -2.9, 6.2, 2.2); const c = cam(46);
-  return out(scene, c, (t) => { r.set(0.35 * easeInOut(range(t, 0.4, 2.3))); a.material.opacity = range(t, 0.2, 0.5); b.material.opacity = range(t, 0.9, 1.2); const u = easeInOut(t / 2.3); place(c, [lerp(6, 2, u), lerp(11, 9, u), lerp(30, 28, u)], [0, 8.2, 0]); return { bloom: 0.45 }; });
+  const scene = sky(ctx, DUSK, { sh: 22 }); deck(scene, 10, 6, 2.8, 45); const h = man(scene, 0, 3, 0, -0.2, 1.5); const q = tagAt(scene, '?', 2.6, '#ffd23c', 2.5, 8, 0); const c = cam(46);
+  return out(scene, c, (t) => { h.root.position.y = 2.6 + 0.62 * t; float(h, t, 0.9); h.setMouth(0.3); popH(q, 2.6, easeOut(range(t, 1.6, 1.9))); q.position.y = h.root.position.y + 3.3 + 0.2 * Math.sin(t * 4); const u = easeInOut(t / 3.15); place(c, [lerp(-8, -1.2, u), lerp(7, 4.6, u), lerp(20, 16, u)], [0, lerp(2.6, 4.4, u), 0]); return { bloom: 0.4 }; });
 }
-// 23 it swallows the energy instead of bouncing it back
+// 23 no.
 function s23(ctx) {
-  const r = below(ctx); const { scene } = r; const h = glowSprite(0xff6a10, 8); h.position.set(0, 4.5, 1.4); scene.add(h); const t1 = tagAt(scene, 'ENERGI DITELAN', 2.6, '#ffd23c', 0, 18.4, 0); const no = new THREE.Group(); const ar = arrow(0x9fe0ff, 3); ar.set(2.2); no.add(ar); const x = cross(2.6); x.position.set(0, 1.4, 0.6); no.add(x); no.position.set(3.7, 7.6, 1); scene.add(no); const t2 = tagAt(scene, 'tidak memantul', 1.5, '#ff6a5a', 3.2, 5.6, 1.6); const c = cam(46);
-  return out(scene, c, (t) => { const u = easeOut(range(t, 0, 1.9)); r.set(0.35 + 0.65 * u); r.hy.heat(u); h.material.opacity = 0.6 * u * (0.85 + 0.15 * Math.sin(t * 17)); pop(t1, 10.4, 2.6, easeOut(range(t, 0.2, 0.5))); const q = easeOut(range(t, 2.0, 2.3)); no.visible = q > 0; no.scale.setScalar(lerp(1.8, 1, q)); x.visible = t > 2.35; t2.material.opacity = range(t, 2.35, 2.6);
-    place(c, [lerp(-3, 0, t / 3.3), 10, lerp(33, 32, t / 3.3)], [0, 9.3, 0]); return { bloom: 0.6 }; });
+  const scene = sky(ctx, DUSK, { sh: 22 }); deck(scene, 10, 6, 2.8, 45); const h = man(scene, 0, 4.4, 0, -0.1, 1.5); const x = cross(3.8); x.position.set(0, 5.9, 2.5); scene.add(x); const tag = tagAt(scene, 'TIDAK.', 1.9, '#ff6a5a', 0, 10.2, 1); const c = cam(46);
+  return out(scene, c, (t) => { h.root.position.y = 4.4 + 0.2 * t; float(h, t, 0.6, { head: [0.05, 0.25 * Math.sin(t * 14), 0] }); const p = easeOut(range(t, 0.08, 0.3)); x.visible = p > 0; x.scale.setScalar(lerp(2, 1, p)); popH(tag, 1.9, p); const s = shake(t, t > 0.25 && t < 0.7 ? 5 : 0.3, 23); place(c, [s[0] * 6, 5 + s[1] * 6, 17], [0, 5.4, 0]); return { bloom: 0.45 }; });
 }
-const DUSK = [0x2b2f6e, 0x9a6a9c, 0xffbd86];
-// 24 so can a giant band stop a falling plane?
+// 24 you drift right past it!
 function s24(ctx) {
-  const { scene, band } = rig(ctx, DUSK); const p = jet(scene); const w = wind(scene); const q = tagAt(scene, '?', 5, '#ffd23c', 5.5, 8, 1); const c = cam(46);
-  return out(scene, c, (t) => { const y = lerp(11, 2.5, t / 4.45); dive(p, y); p.rotation.y = t * 0.3 - 0.5; band.set(0, -0.3); w(t, y + 3, 1, 0.8, 0.7); q.scale.set(20, 5, 1); q.position.y = 8 + 0.5 * Math.sin(t * 4); q.material.opacity = range(t, 1.2, 1.5);
-    const u = easeInOut(t / 4.45); place(c, [lerp(-13, 2, u), lerp(10, 4, u), lerp(46, 42, u)], [0, 2.4, 0]); return { bloom: 0.4 }; });
-}
-// 25 yes
-function s25(ctx) {
-  const { scene, band } = rig(ctx, DUSK); const p = jet(scene); const k = tick(5); k.position.set(0, 9.3, 2); scene.add(k); const tag = tagAt(scene, 'BISA.', 3.2, '#6dff8c', 0, 13.9, 1); const c = cam(46);
-  return out(scene, c, (t) => { const y = -9 * easeOut(range(t, 0, 0.95)); catchAt(p, band, y - 0.01); band.glow(0.5 * range(t, 0, 0.95)); const q = easeOut(range(t, 0.15, 0.4)); k.visible = q > 0; k.scale.setScalar(lerp(2, 1, q)); pop(tag, 12.8, 3.2, q);
-    const s = shake(t, 3 * Math.exp(-t * 3) + 0.3, 25); place(c, [s[0] * 10, 4 + s[1] * 10, 43], [0, 1.2, 0]); return { bloom: 0.45 }; });
-}
-// 26 ... for a moment
-function s26(ctx) {
-  const { scene, band } = rig(ctx, DUSK); const p = jet(scene); const tag = tagAt(scene, 'sebentar…', 2.8, '#ffffff', 0, 6.0, 1); const watch = new THREE.Group(); const rim = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.22, 14, 48), new THREE.MeshStandardMaterial({ color: 0xf5b82e, metalness: 0.7, roughness: 0.3 })); watch.add(rim); const face = new THREE.Mesh(new THREE.CircleGeometry(1.65, 48), new THREE.MeshBasicMaterial({ color: 0xf6f6ee })); watch.add(face); const hand = new THREE.Group(); const hm = slab(0.14, 1.35, 0.08, 0xd8342a, [0, 0.6, 0.1], 0.04); hand.add(hm); watch.add(hand); watch.add(slab(0.5, 0.5, 0.3, 0xf5b82e, [0, 2.05, 0], 0.1, { metalness: 0.7 })); watch.position.set(0, 9.3, 0); scene.add(watch); const c = cam(46);
-  return out(scene, c, (t) => { catchAt(p, band, -9.5); band.glow(0.6 + 0.3 * range(t, 0, 1.1)); p.position.x += Math.sin(t * 55) * 0.05 * (1 + 2 * range(t, 0.5, 1.1)); hand.rotation.z = -Math.floor(t * 5) * 0.55;
-    place(c, [lerp(3, 1, t / 1.15), 2, lerp(42, 39, t / 1.15)], [0, 0.2, 0]); return { bloom: 0.55 }; });
-}
-// 27 then the passengers fly again
-function s27(ctx) {
-  const { scene, band, p, w, fl } = fire(ctx, DUSK); const R = rng(27); const bags = Array.from({ length: 14 }, (_, i) => { const g = new THREE.Group(); const col = [0xe2573b, 0x2f9fe8, 0x3fb56a, 0xf5b82e, 0x9a5ad0][i % 5]; g.add(slab(0.9, 0.65, 0.35, col, [0, 0, 0], 0.12)); const hd = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 8, 20, Math.PI), new THREE.MeshStandardMaterial({ color: 0x222933 })); hd.position.y = 0.33; g.add(hd); scene.add(g); return { g, vx: (R() - 0.5) * 9, vy: 5 + R() * 8, z: 1 + R() * 3, r: R() * 6 }; });
-  const tag = tagAt(scene, 'WUIII!', 3.2, '#ffd23c', -3.2, 14, 2); const c = cam(46);
-  return out(scene, c, (t) => { const T = 0.2; const v = Math.max(0, t - T); const u = easeIn(range(t, 0, T)); if (t < T) catchAt(p, band, lerp(-9.5, 0.4, u)); else { band.set(0, 3.5 * Math.sin(v * 17) * Math.exp(-v * 2.2) + 0.001); dive(p, 0.6 + v * 6.2, v * 0.7); p.rotation.y = v * 3.5; } band.glow(Math.max(0, 0.9 - t)); w(t, 6, -1, 2.2, range(t, 0.1, 0.5)); fl.position.set(0, 0, 1); fl.material.opacity = Math.max(0, 1 - Math.abs(t - 0.25) * 4);
-    bags.forEach(b => { b.g.visible = t > T; b.g.position.set(b.vx * v, 1 + b.vy * v - 2.2 * v * v, b.z); b.g.rotation.set(v * 4 + b.r, v * 3, v * 5 + b.r); }); pop(tag, 12.8, 3.2, easeOut(range(t, 0.6, 0.85)));
-    const s = shake(t, 5 * Math.exp(-v * 2) + 0.4, 27); place(c, [s[0] * 10 + 2, 1 + s[1] * 10, lerp(46, 52, range(t, 0, 2.4))], [0, lerp(-1, 6, easeInOut(range(t, 0, 1.8))), 0]); return { bloom: 0.5 }; });
+  const scene = sky(ctx, DUSK, { sh: 22 }); deck(scene, 8, 5, 2.4, 45); const top = cumulus(4.5, 3, 1.6, 47, { n: 120 }); top.position.set(2.9, 9.2, -1.5); scene.add(top); const h = man(scene, 0, 2.5, 0.6, -0.25, 1.4); const tag = tagAt(scene, 'dadah awan!', 1.0, '#ffffff', 0, 0, 1); const w = wind(scene, 30, 48, [7, 14]); const c = cam(46);
+  return out(scene, c, (t) => { const y = 2.6 + 2.9 * t; h.root.position.set(-0.2 + 0.15 * Math.sin(t * 2), y, 0.6); const wave = Math.sin(t * 10); float(h, t, 0.75, { rSh: [-0.2, 0, -2.5 - 0.25 * wave], rEl: [-0.4, 0, 0.35 * wave] }); h.setMouth(0.55); w(t, y, 1, 0.5, 0.5); tag.position.set(0, y + 3.6, 1); popH(tag, 1.0, easeOut(range(t, 1.1, 1.4))); place(c, [lerp(1, -1, t / 2.7), y + lerp(3.4, 0.4, easeInOut(t / 2.7)), 17], [0, y + 1.0, 0]); return { bloom: 0.45 }; });
 }
 
-const BUILD = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, s24, s25, s26, s27];
+const BUILD = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, s24];
 export const SHOTS = BUILD.map((build, i) => ({ start: BOUNDS[i], end: i + 1 < BOUNDS.length ? BOUNDS[i + 1] : DURATION + 1, build }));
