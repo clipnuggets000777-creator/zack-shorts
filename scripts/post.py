@@ -142,7 +142,7 @@ def cheer(t0, t1, g=0.2):  # murmur of a very large crowd
     put(t0, y / (np.abs(y).max() + 1e-9), g)
 
 # cuts: a short whoosh at every shot change (the "Tapi" dip to black gets a riser and a hit instead)
-TAPI = 32.23
+TAPI = 31.72
 for b in BOUNDS[1:]:
     if abs(b - TAPI) > 0.8: whoosh(b - 0.18, 0.32, 0.22)
 T = lambda shot, local: BOUNDS[shot - 1] + local
@@ -150,58 +150,55 @@ E = lambda shot: BOUNDS[shot] if shot < len(BOUNDS) else DUR
 def pop(t, g=0.35):
     n = int(0.09 * SR); k = np.arange(n) / SR
     put(t, np.sin(2 * np.pi * (260 + 5200 * k) * k) * env(n, 0.004, 0.025), g)
-def peep(t, f=1500.0, g=0.18):  # hamster squeak
-    n = int(0.13 * SR); u = np.linspace(0, 1, n); k = u * 0.13
-    put(t, np.sin(2 * np.pi * (f * k + f * 1.6 * k * k)) * np.sin(np.pi * u) ** 0.7, g)
-def whir(a, b, g=0.12, rate=17.0):  # a spinning exercise wheel: fast soft ticks
-    for t in np.arange(a, b, 1.0 / rate): click(float(t), g)
+def beep(t, f=660, d=0.22, g=0.35):
+    n = int(d * SR); k = np.arange(n) / SR
+    put(t, np.sign(np.sin(2 * np.pi * f * k)) * 0.35 * np.sin(np.pi * np.linspace(0, 1, n)) ** 0.3, g)
 def whistle(a, b, g=0.2, f0=500.0, f1=1900.0):  # cartoon slide whistle
     n = int((b - a) * SR); u = np.linspace(0, 1, n)
     ph = 2 * np.pi * np.cumsum((f0 + (f1 - f0) * u) * (1 + 0.025 * np.sin(2 * np.pi * 9 * u * (b - a)))) / SR
     put(a, np.sin(ph) * np.sin(np.pi * u) ** 0.5 * 0.5, g)
-def beep(t, f=660, d=0.22, g=0.35):
+def air(a, b, g=0.2, f=1100):  # rushing air
+    n = int((b - a) * SR); u = np.linspace(0, 1, n)
+    put(a, lp(noise(n), f) * 2.2 * np.minimum(1, np.minimum(u, 1 - u) * 5) * (0.75 + 0.25 * np.sin(2 * np.pi * 1.7 * u * (b - a))), g)
+def boing(t, g=0.35, f=150.0, d=0.8):  # a huge rubber band
     n = int(d * SR); k = np.arange(n) / SR
-    put(t, np.sign(np.sin(2 * np.pi * f * k)) * 0.35 * np.sin(np.pi * np.linspace(0, 1, n)) ** 0.3, g)
-def plink(t, f=1200.0, g=0.3):
-    n = int(0.18 * SR); k = np.arange(n) / SR
-    put(t, np.sin(2 * np.pi * (f * k + f * 2.4 * k * k)) * env(n, 0.003, 0.04), g)
-def pour(a, b, g=0.2):  # seeds pouring
-    for t in np.arange(a, b, 0.028): click(float(t + rng.random() * 0.02), g * (0.35 + 0.65 * rng.random()))
-def snore(t, g=0.18):
-    n = int(0.75 * SR); u = np.linspace(0, 1, n)
-    put(t, lp(noise(n), 320) * 5 * np.sin(np.pi * u) ** 2 * (0.6 + 0.4 * np.sin(2 * np.pi * 26 * u * 0.75)), g)
+    ph = 2 * np.pi * np.cumsum(f * (1 + 0.45 * np.sin(2 * np.pi * 11 * k) * np.exp(-k * 3.5))) / SR
+    put(t, (np.sin(ph) + 0.35 * np.sin(2 * ph)) * env(n, 0.004, d * 0.3), g)
+def fireroar(a, b, g=0.2):
+    n = int((b - a) * SR); u = np.linspace(0, 1, n)
+    put(a, lp(noise(n), 520) * 3.5 * np.minimum(1, np.minimum(u * 3, (1 - u) * 6)), g)
+    for t in np.arange(a, b, 0.09): crack(float(t + rng.random() * 0.05), g * 0.25)
 
-whir(0.1, E(1), 0.12); peep(T(1, 0.2), 1500, 0.2); skitter(T(1, 0.7), E(1), 0.2); pop(T(1, 0.85), 0.35)   # 1  a million
-rise(T(2, 0.1), T(2, 1.15), 0.2); ping(T(2, 1.2), 0.35)                                              # 2  a whole city
-whir(T(3, 0.0), E(3), 0.07); pop(T(3, 0.72), 0.35)                                                   # 3  sure it can
-skitter(T(4, 0.0), E(4), 0.2); boom(T(4, 0.48), 0.28)                                                # 4  a million
-whir(T(5, 0.0), E(5), 0.1); peep(T(5, 0.35), 1350); zap(T(5, 1.2), 0.14); ping(T(5, 1.98), 0.35)     # 5  half a watt
-for dt in (0.15, 0.45, 0.62, 0.95, 1.2): zap(T(6, dt), 0.1)
-buzz_down(T(6, 1.4), 0.55, 0.22); thud(T(6, 1.58), 0.45, 75, 0.25)                                   # 6  not even a lamp
-skitter(T(7, 0.0), E(7), 0.17); whir(T(7, 0.0), E(7), 0.07, 24); rise(T(7, 1.2), T(7, 2.35), 0.2); boom(T(7, 2.38), 0.34)  # 7  500 kW
-for k, dt in enumerate((0.2, 0.68, 1.15, 1.62)): peep(T(8, dt), 1400 + 180 * k, 0.17)
-pop(T(8, 0.52), 0.4)                                                                                 # 8  big!
-buzz_down(T(9, 1.72), 0.5, 0.17); pop(T(9, 1.75), 0.3); pop(T(9, 2.93), 0.22)                        # 9  only 2,700
-pop(T(10, 0.78), 0.3)                                                                                # 10 a city of a million
-skitter(T(11, 0.1), E(11), 0.28); rise(T(11, 0.2), T(11, 1.85), 0.18); boom(T(11, 1.92), 0.45); peep(T(11, 2.4), 1700); peep(T(11, 3.1), 1450)  # 11 360 million
-rise(30.2, TAPI - 0.35, 0.38); boom(TAPI - 0.05, 0.72)                                               # "Tapi"
-beep(T(12, 1.22), 620, 0.24, 0.26); beep(T(12, 1.57), 620, 0.24, 0.26)                               # 12 bigger problem
-for k in range(6): crack(T(13, 0.12 + 0.22 * k), 0.12)
-peep(T(13, 0.5), 1200, 0.14)                                                                         # 13 munch
-pour(T(14, 0.05), T(14, 0.95), 0.2); ping(T(14, 0.8), 0.35)                                          # 14 ten grams
-skitter(T(15, 0.1), E(15), 0.15); pop(T(15, 0.47), 0.35)                                             # 15 times 360 million
-pour(T(16, 0.05), T(16, 1.9), 0.3); thud(T(16, 1.25), 0.75, 55, 0.4)                                 # 16 3,600 tonnes
-roll(T(17, 0.0), E(17), 0.24); pop(T(17, 0.12), 0.2); pop(T(17, 0.4), 0.22); pop(T(17, 0.68), 0.24); boom(T(17, 0.97), 0.4)  # 17 every day
-whistle(T(18, 0.35), T(18, 2.4), 0.12, 300, 1100); plink(T(18, 2.7), 800, 0.35); ping(T(18, 3.22), 0.38)  # 18 ten times
-whir(T(19, 0.0), T(19, 1.2), 0.1); whistle(T(19, 1.2), T(19, 2.0), 0.1, 700, 300); peep(T(19, 1.7), 950, 0.16); snore(T(19, 2.1), 0.16)  # 19 as they please
-snore(T(20, 0.1), 0.26); snore(T(20, 0.95), 0.22)                                                    # 20 sleepy
-buzz_down(T(21, 0.1), 0.85, 0.28); thud(T(21, 0.92), 0.6, 55, 0.35)                                  # 21 blackout
-whir(T(22, 0.0), E(22), 0.08, 13)
-for dt in (0.8, 1.7): zap(T(22, dt), 0.09)
-pop(T(22, 2.62), 0.35); rise(T(22, 2.5), E(22), 0.14)                                                # 22 question
-buzz_down(T(23, 0.06), 0.5, 0.24); thud(T(23, 0.1), 0.65, 60, 0.3)                                   # 23 no
-whir(T(24, 0.0), E(24), 0.09); ping(T(24, 0.18), 0.35)                                               # 24 one village
-whir(T(25, 0.0), T(25, 0.65), 0.09); buzz_down(T(25, 0.6), 0.45, 0.2); snore(T(25, 1.0), 0.24); peep(T(25, 2.08), 1650, 0.24); whir(T(25, 2.1), DUR - 0.1, 0.13, 22); rise(T(25, 2.05), T(25, 2.4), 0.14); ping(T(25, 2.35), 0.35)  # 25 only if they want
+creak(T(1, 0.3), 1.2, 0.2); creak(T(1, 1.7), 1.2, 0.24); pop(T(1, 2.05), 0.35)                       # 1  to the moon?
+cheer(T(2, 0.0), E(2), 0.22); pop(T(2, 0.95), 0.3)                                                   # 2  sure
+for k in range(3): creak(T(3, 0.05 + 0.5 * k), 0.7, 0.25 + 0.05 * k)
+rise(T(3, 0.2), E(3), 0.16); pop(T(3, 0.5), 0.25)                                                    # 3  pull
+boing(T(4, 0.56), 0.55, 120); whoosh(T(4, 0.55), 0.7, 0.5); whistle(T(4, 0.62), E(4), 0.14, 500, 1700); pop(T(4, 0.62), 0.3)  # 4  release
+for k in range(6): pop(T(5, 0.12 + 0.17 * k), 0.14)                                                  # 5  the way there
+air(T(6, 0.0), E(6), 0.14, 1500); rise(T(6, 0.4), T(6, 1.45), 0.18); boom(T(6, 1.48), 0.32); ping(T(6, 2.32), 0.3)  # 6  40,000
+whistle(T(7, 0.2), T(7, 1.35), 0.09, 400, 900); ping(T(7, 1.4), 0.35)                                # 7  one km
+for k, dt in enumerate((0.58, 1.13, 1.68)): thud(T(8, dt), 0.7 + 0.1 * k, 60 - 6 * k, 0.35); clang(T(8, dt), 0.2, 300)
+creak(T(8, 1.8), 1.0, 0.2); pop(T(8, 0.98), 0.35)                                                    # 8  6,000 times
+whistle(T(9, 0.2), T(9, 0.72), 0.14, 1200, 350); splash(T(9, 0.74), 0.5, 0.3); thud(T(9, 0.74), 0.7, 70, 0.25); boing(T(9, 0.85), 0.22, 260, 0.6); pop(T(9, 0.82), 0.35)  # 9  flat
+pop(T(10, 0.17), 0.25); ping(T(10, 1.02), 0.4)                                                       # 10 stay alive
+whistle(T(11, 0.05), T(11, 1.8), 0.1, 300, 1000); roll(T(11, 0.1), E(11), 0.22); boom(T(11, 0.88), 0.3)  # 11 1,600 km
+whistle(T(12, 0.25), T(12, 1.75), 0.1, 500, 1200); pop(T(12, 0.87), 0.3); ping(T(12, 1.75), 0.35)    # 12 Sumatra
+rise(29.7, TAPI - 0.35, 0.38); boom(TAPI - 0.05, 0.72)                                               # "Tapi"
+beep(T(13, 1.02), 620, 0.24, 0.26); beep(T(13, 1.37), 620, 0.24, 0.26); fireroar(T(13, 1.9), E(13), 0.2)  # 13 hotter problem
+air(T(14, 0.0), E(14), 0.3, 900); boom(T(14, 0.05), 0.28)                                            # 14 air
+air(T(15, 0.0), E(15), 0.13, 2200); fireroar(T(15, 0.5), E(15), 0.24); rise(T(15, 1.6), T(15, 2.8), 0.15); boom(T(15, 2.78), 0.35)  # 15 thousands of degrees
+pop(T(16, 0.17), 0.25); fireroar(T(16, 0.9), E(16), 0.22)                                            # 16 heat shield
+air(T(17, 0.0), E(17), 0.07, 500); pop(T(17, 0.72), 0.25); whistle(T(17, 1.9), T(17, 2.9), 0.08, 400, 1100); ping(T(17, 2.65), 0.3)  # 17 high up
+air(T(18, 0.0), E(18), 0.11, 1300); ping(T(18, 0.28), 0.35)                                          # 18 made it
+for k, dt in enumerate((0.12, 0.77, 1.47)): pop(T(19, dt), 0.25 + 0.05 * k)
+ping(T(19, 2.7), 0.3)                                                                                # 19 three days
+buzz_down(T(20, 0.5), 1.0, 0.18); pop(T(20, 0.37), 0.22); thud(T(20, 2.42), 0.45, 75, 0.25); buzz_down(T(20, 2.45), 0.55, 0.2)  # 20 useless chute
+whistle(T(21, 0.0), T(21, 2.3), 0.15, 1800, 380); boom(T(21, 2.35), 0.85); thud(T(21, 2.36), 0.9, 45, 0.6)
+for k in range(10): crack(T(21, 2.5 + 0.13 * k), 0.2 * (1 - k / 12))
+pop(T(21, 2.52), 0.3)                                                                                # 21 impact
+creak(T(22, 0.3), 1.3, 0.2); creak(T(22, 1.9), 1.3, 0.24); pop(T(22, 2.32), 0.35); rise(T(22, 2.4), E(22), 0.14)  # 22 question
+air(T(23, 0.0), E(23), 0.09, 900); ping(T(23, 0.2), 0.28)                                            # 23 maybe
+whistle(T(24, 0.55), T(24, 1.22), 0.12, 1300, 500); clang(T(24, 1.25), 0.35, 700); clang(T(24, 1.6), 0.2, 760); boing(T(24, 0.05), 0.2, 240, 0.6); buzz_down(T(24, 1.9), 0.6, 0.2); pop(T(24, 0.87), 0.35)  # 24 not in one piece
 
 # ---------------- quiet music: a slow tense pad ----------------
 tt = np.arange(N) / SR
