@@ -142,66 +142,66 @@ def cheer(t0, t1, g=0.2):  # murmur of a very large crowd
     put(t0, y / (np.abs(y).max() + 1e-9), g)
 
 # cuts: a short whoosh at every shot change (the "Tapi" dip to black gets a riser and a hit instead)
-TAPI = 26.85
+TAPI = 32.23
 for b in BOUNDS[1:]:
-    if abs(b - TAPI) > 0.8: whoosh(b - 0.18, 0.32, 0.24)
+    if abs(b - TAPI) > 0.8: whoosh(b - 0.18, 0.32, 0.22)
 T = lambda shot, local: BOUNDS[shot - 1] + local
 E = lambda shot: BOUNDS[shot] if shot < len(BOUNDS) else DUR
 def pop(t, g=0.35):
     n = int(0.09 * SR); k = np.arange(n) / SR
     put(t, np.sin(2 * np.pi * (260 + 5200 * k) * k) * env(n, 0.004, 0.025), g)
-def beep(t, f=660, d=0.22, g=0.35):
-    n = int(d * SR); k = np.arange(n) / SR
-    put(t, np.sign(np.sin(2 * np.pi * f * k)) * 0.35 * np.sin(np.pi * np.linspace(0, 1, n)) ** 0.3, g)
-def pff(t, d=0.22, g=0.2, f=900):  # soft puff: a footstep in a cloud
-    n = int(d * SR); u = np.linspace(0, 1, n)
-    put(t, lp(noise(n), f) * 3 * np.sin(np.pi * u) ** 1.5 * (1 - u * 0.5), g)
-def plink(t, f=1200.0, g=0.3):  # water drop
-    n = int(0.18 * SR); k = np.arange(n) / SR
-    put(t, np.sin(2 * np.pi * (f * k + f * 2.4 * k * k)) * env(n, 0.003, 0.04), g)
+def peep(t, f=1500.0, g=0.18):  # hamster squeak
+    n = int(0.13 * SR); u = np.linspace(0, 1, n); k = u * 0.13
+    put(t, np.sin(2 * np.pi * (f * k + f * 1.6 * k * k)) * np.sin(np.pi * u) ** 0.7, g)
+def whir(a, b, g=0.12, rate=17.0):  # a spinning exercise wheel: fast soft ticks
+    for t in np.arange(a, b, 1.0 / rate): click(float(t), g)
 def whistle(a, b, g=0.2, f0=500.0, f1=1900.0):  # cartoon slide whistle
     n = int((b - a) * SR); u = np.linspace(0, 1, n)
     ph = 2 * np.pi * np.cumsum((f0 + (f1 - f0) * u) * (1 + 0.025 * np.sin(2 * np.pi * 9 * u * (b - a)))) / SR
     put(a, np.sin(ph) * np.sin(np.pi * u) ** 0.5 * 0.5, g)
-def air(a, b, g=0.2, f=1100):  # breeze
-    n = int((b - a) * SR); u = np.linspace(0, 1, n)
-    put(a, lp(noise(n), f) * 2.2 * np.minimum(1, np.minimum(u, 1 - u) * 4) * (0.75 + 0.25 * np.sin(2 * np.pi * 0.9 * u * (b - a))), g)
+def beep(t, f=660, d=0.22, g=0.35):
+    n = int(d * SR); k = np.arange(n) / SR
+    put(t, np.sign(np.sin(2 * np.pi * f * k)) * 0.35 * np.sin(np.pi * np.linspace(0, 1, n)) ** 0.3, g)
+def plink(t, f=1200.0, g=0.3):
+    n = int(0.18 * SR); k = np.arange(n) / SR
+    put(t, np.sin(2 * np.pi * (f * k + f * 2.4 * k * k)) * env(n, 0.003, 0.04), g)
+def pour(a, b, g=0.2):  # seeds pouring
+    for t in np.arange(a, b, 0.028): click(float(t + rng.random() * 0.02), g * (0.35 + 0.65 * rng.random()))
+def snore(t, g=0.18):
+    n = int(0.75 * SR); u = np.linspace(0, 1, n)
+    put(t, lp(noise(n), 320) * 5 * np.sin(np.pi * u) ** 2 * (0.6 + 0.4 * np.sin(2 * np.pi * 26 * u * 0.75)), g)
 
-for k in range(5): pff(T(1, 0.2 + 0.46 * k), 0.24, 0.24)                                    # 1  steps on a cloud
-air(0.0, E(4), 0.07)
-beep(T(2, 0.25), 880, 0.09, 0.2); whistle(T(2, 0.25), T(2, 1.3), 0.13, 420, 900); pop(T(2, 0.5), 0.3)  # 2  zero kilos
-for k in range(4): pff(T(3, 0.1 + 0.39 * k), 0.22, 0.24)                                    # 3  confident walk
-ping(T(3, 0.6), 0.35)
-whoosh(T(4, 0.9), 0.5, 0.2, up=False); buzz_down(T(4, 1.75), 0.5, 0.18); pop(T(4, 1.85), 0.25)  # 4  would not fall?
-whoosh(T(5, 0.9), 0.6, 0.22, up=False); pff(T(5, 1.45), 0.35, 0.3); thud(T(5, 1.75), 0.45, 75, 0.25); buzz_down(T(5, 1.8), 0.55, 0.2)  # 5  not a mattress
-air(T(6, 0.0), E(6), 0.12, 700)                                                             # 6  droplets
-for k, dt in enumerate((0.5, 0.95, 1.4, 1.75, 2.2, 2.6, 3.0, 3.35)): plink(T(6, dt), 900 + 190 * ((k * 3) % 7), 0.13)
-whoosh(T(7, 0.35), 0.6, 0.22); thud(T(7, 1.2), 0.35, 80, 0.2); ping(T(7, 1.25), 0.3)        # 7  1 km3
-bubbles(T(8, 0.3), T(8, 1.8), 0.24, 14); splash(T(8, 1.65), 0.8, 0.22); ping(T(8, 1.6), 0.35)  # 8  500 tonnes
-pop(T(9, 0.55), 0.3)                                                                        # 9  one cubic metre
-whistle(T(10, 0.15), T(10, 0.9), 0.09, 1100, 450); plink(T(10, 0.8), 1000, 0.4); ping(T(10, 0.5), 0.2)  # 10 half a gram
-for k in range(10): plink(T(11, 0.22 + 0.13 * k), 700 * 2 ** (k / 12), 0.28)                # 11 ten drops
-ping(T(11, 1.5), 0.35)
-rise(24.9, TAPI - 0.35, 0.38); boom(TAPI - 0.05, 0.72)                                      # "Tapi"
-beep(T(12, 1.15), 620, 0.24, 0.28); beep(T(12, 1.5), 620, 0.24, 0.28)                       # 12 stranger problem
-for dt in (0.53, 1.71): thud(T(13, dt), 0.25, 110, 0.14); creak(T(13, dt + 0.05), 0.5, 0.18)  # 13 friction
-ping(T(13, 1.55), 0.3)
-thud(T(14, 0.85), 0.55, 55, 0.35); creak(T(14, 0.9), 0.9, 0.2); pop(T(14, 0.65), 0.3)       # 14 pressure
-whistle(T(15, 0.3), T(15, 1.6), 0.14, 380, 1100); buzz_down(T(15, 1.4), 0.5, 0.13)          # 15 gone
-air(T(16, 0.0), E(18), 0.13, 1400)                                                          # 16-18 air pushes up
-for k in range(5): whoosh(T(16, 0.1 + 0.42 * k), 0.34, 0.13)
-pop(T(16, 1.15), 0.25)
-whistle(T(17, 0.05), E(17), 0.1, 520, 820); pop(T(17, 0.15), 0.25)                          # 17 balloon
-whoosh(T(18, 0.2), 0.8, 0.2); ping(T(18, 1.25), 0.38)                                       # 18 80 grams
-pff(T(19, 0.12), 0.4, 0.28); whistle(T(19, 0.3), E(19), 0.16, 420, 1300); pop(T(19, 0.9), 0.3)  # 19 rising
-rise(T(20, 0.4), T(20, 2.3), 0.16); ping(T(20, 1.75), 0.38)                                 # 20 20 m
-for k in range(5): click(T(20, 0.4 + 0.3 * k), 0.2)
-air(T(21, 0.0), E(21), 0.1)
-for k in range(13): whoosh(T(21, 0.05 + 0.241 * k), 0.17, 0.1)                              # 21 pedalling
-pop(T(21, 1.95), 0.28)
-air(T(22, 0.0), E(24), 0.1, 800); pop(T(22, 1.65), 0.32); rise(T(22, 1.6), E(22), 0.14)     # 22 question
-buzz_down(T(23, 0.1), 0.6, 0.24); thud(T(23, 0.1), 0.55, 60, 0.3)                           # 23 no
-whistle(T(24, 0.05), T(24, 2.5), 0.17, 450, 1800); whoosh(T(24, 0.5), 0.9, 0.3); pff(T(24, 1.0), 0.45, 0.25); pop(T(24, 1.15), 0.28)  # 24 drifting past
+whir(0.1, E(1), 0.12); peep(T(1, 0.2), 1500, 0.2); skitter(T(1, 0.7), E(1), 0.2); pop(T(1, 0.85), 0.35)   # 1  a million
+rise(T(2, 0.1), T(2, 1.15), 0.2); ping(T(2, 1.2), 0.35)                                              # 2  a whole city
+whir(T(3, 0.0), E(3), 0.07); pop(T(3, 0.72), 0.35)                                                   # 3  sure it can
+skitter(T(4, 0.0), E(4), 0.2); boom(T(4, 0.48), 0.28)                                                # 4  a million
+whir(T(5, 0.0), E(5), 0.1); peep(T(5, 0.35), 1350); zap(T(5, 1.2), 0.14); ping(T(5, 1.98), 0.35)     # 5  half a watt
+for dt in (0.15, 0.45, 0.62, 0.95, 1.2): zap(T(6, dt), 0.1)
+buzz_down(T(6, 1.4), 0.55, 0.22); thud(T(6, 1.58), 0.45, 75, 0.25)                                   # 6  not even a lamp
+skitter(T(7, 0.0), E(7), 0.17); whir(T(7, 0.0), E(7), 0.07, 24); rise(T(7, 1.2), T(7, 2.35), 0.2); boom(T(7, 2.38), 0.34)  # 7  500 kW
+for k, dt in enumerate((0.2, 0.68, 1.15, 1.62)): peep(T(8, dt), 1400 + 180 * k, 0.17)
+pop(T(8, 0.52), 0.4)                                                                                 # 8  big!
+buzz_down(T(9, 1.72), 0.5, 0.17); pop(T(9, 1.75), 0.3); pop(T(9, 2.93), 0.22)                        # 9  only 2,700
+pop(T(10, 0.78), 0.3)                                                                                # 10 a city of a million
+skitter(T(11, 0.1), E(11), 0.28); rise(T(11, 0.2), T(11, 1.85), 0.18); boom(T(11, 1.92), 0.45); peep(T(11, 2.4), 1700); peep(T(11, 3.1), 1450)  # 11 360 million
+rise(30.2, TAPI - 0.35, 0.38); boom(TAPI - 0.05, 0.72)                                               # "Tapi"
+beep(T(12, 1.22), 620, 0.24, 0.26); beep(T(12, 1.57), 620, 0.24, 0.26)                               # 12 bigger problem
+for k in range(6): crack(T(13, 0.12 + 0.22 * k), 0.12)
+peep(T(13, 0.5), 1200, 0.14)                                                                         # 13 munch
+pour(T(14, 0.05), T(14, 0.95), 0.2); ping(T(14, 0.8), 0.35)                                          # 14 ten grams
+skitter(T(15, 0.1), E(15), 0.15); pop(T(15, 0.47), 0.35)                                             # 15 times 360 million
+pour(T(16, 0.05), T(16, 1.9), 0.3); thud(T(16, 1.25), 0.75, 55, 0.4)                                 # 16 3,600 tonnes
+roll(T(17, 0.0), E(17), 0.24); pop(T(17, 0.12), 0.2); pop(T(17, 0.4), 0.22); pop(T(17, 0.68), 0.24); boom(T(17, 0.97), 0.4)  # 17 every day
+whistle(T(18, 0.35), T(18, 2.4), 0.12, 300, 1100); plink(T(18, 2.7), 800, 0.35); ping(T(18, 3.22), 0.38)  # 18 ten times
+whir(T(19, 0.0), T(19, 1.2), 0.1); whistle(T(19, 1.2), T(19, 2.0), 0.1, 700, 300); peep(T(19, 1.7), 950, 0.16); snore(T(19, 2.1), 0.16)  # 19 as they please
+snore(T(20, 0.1), 0.26); snore(T(20, 0.95), 0.22)                                                    # 20 sleepy
+buzz_down(T(21, 0.1), 0.85, 0.28); thud(T(21, 0.92), 0.6, 55, 0.35)                                  # 21 blackout
+whir(T(22, 0.0), E(22), 0.08, 13)
+for dt in (0.8, 1.7): zap(T(22, dt), 0.09)
+pop(T(22, 2.62), 0.35); rise(T(22, 2.5), E(22), 0.14)                                                # 22 question
+buzz_down(T(23, 0.06), 0.5, 0.24); thud(T(23, 0.1), 0.65, 60, 0.3)                                   # 23 no
+whir(T(24, 0.0), E(24), 0.09); ping(T(24, 0.18), 0.35)                                               # 24 one village
+whir(T(25, 0.0), T(25, 0.65), 0.09); buzz_down(T(25, 0.6), 0.45, 0.2); snore(T(25, 1.0), 0.24); peep(T(25, 2.08), 1650, 0.24); whir(T(25, 2.1), DUR - 0.1, 0.13, 22); rise(T(25, 2.05), T(25, 2.4), 0.14); ping(T(25, 2.35), 0.35)  # 25 only if they want
 
 # ---------------- quiet music: a slow tense pad ----------------
 tt = np.arange(N) / SR
