@@ -133,43 +133,49 @@ def horn(t, d=0.45, g=0.35):
 def roll(t0, t1, g=0.3):  # tyres rolling
     n = int((t1 - t0) * SR); tt = np.arange(n) / SR; y = lp(noise(n), 260) * (0.8 + 0.2 * np.sin(2 * np.pi * 7 * tt)) * np.minimum(1, tt / 0.3) * np.minimum(1, (t1 - t0 - tt) / 0.25); put(t0, y / (np.abs(y).max() + 1e-9), g)
 
+def beep(t, f=660, d=0.22, g=0.35):
+    n = int(d * SR); tt = np.arange(n) / SR; y = np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(4 * np.pi * f * tt)
+    put(t, y * np.minimum(1, tt / 0.005) * np.exp(-tt / (d * 0.55)) / 1.3, g)
+def cheer(t0, t1, g=0.2):  # murmur of a very large crowd
+    n = int((t1 - t0) * SR); tt = np.arange(n) / SR; y = lp(noise(n), 1500); y = y - lp(y, 250)
+    y *= (0.65 + 0.35 * np.sin(2 * np.pi * 3.1 * tt) * np.sin(2 * np.pi * 1.3 * tt + 1)) * np.minimum(1, tt / 0.25) * np.minimum(1, (t1 - t0 - tt) / 0.25)
+    put(t0, y / (np.abs(y).max() + 1e-9), g)
+
 # cuts: a short whoosh at every shot change (the "Tapi" dip to black gets a riser and a hit instead)
-TAPI = 26.03
+TAPI = 23.07
 for b in BOUNDS[1:]:
-    if abs(b - TAPI) > 0.3: whoosh(b - 0.18, 0.32, 0.27)
+    if abs(b - TAPI) > 0.3: whoosh(b - 0.18, 0.32, 0.26)
 T = lambda shot, local: BOUNDS[shot - 1] + local
 E = lambda shot: BOUNDS[shot] if shot < len(BOUNDS) else DUR
-skitter(0.0, E(1), 0.28)                                                                  # 1  marching
-skitter(T(2, 0.0), E(2), 0.26); boom(T(2, 0.1), 0.45); horn(T(2, 0.9), 0.35, 0.18)        # 2  carried away
-skitter(T(3, 1.9), E(3), 0.12, 14)                                                        # 3  one ant
-skitter(T(4, 0.0), T(4, 1.2), 0.2, 18); ping(T(4, 1.9), 0.3)                              # 4  hero ant
-whoosh(T(5, 0.05), 0.7, 0.25); horn(T(5, 0.85), 0.25, 0.15)                               # 5  the car
-boom(T(6, 0.3), 0.85); clang(T(6, 0.32), 0.25, 340); ping(T(6, 0.65), 0.3)                # 6  one tonne
-skitter(T(7, 0.0), E(7), 0.25, 55); creak(T(7, 1.0), 1.1, 0.25)                           # 7  heave
-skitter(T(8, 0.0), E(8), 0.3, 90); rise(T(8, 0.0), T(8, 0.35), 0.2); boom(T(8, 0.4), 0.5) # 8  four million
-whoosh(T(9, 0.25), 1.3, 0.22); ping(T(9, 1.3), 0.2)                                       # 9  x-ray
-for i in range(14): click(T(10, 0.05 + 0.095 * i), 0.16)                                  # 10 filling
-ping(T(10, 1.15), 0.3); thud(T(10, 1.65), 0.45, 80, 0.2)                                  #    full
-creak(T(11, 0.05), 0.45, 0.2); buzz_down(T(11, 0.45), 1.1, 0.28); thud(T(11, 0.45), 0.4, 70, 0.2)  # 11 fail
-rise(24.7, TAPI - 0.25, 0.4); boom(TAPI - 0.03, 0.7)                                      # "Tapi"
-ping(T(12, 0.95), 0.45); ping(T(12, 1.1), 0.3)                                            # 12 idea
-whoosh(T(13, 0.05), 0.6, 0.3); thud(T(13, 0.5), 0.5, 80, 0.2); ping(T(13, 0.85), 0.35)    # 13 wheel
-click(T(14, 0.3), 0.4); clang(T(14, 0.8), 0.2, 900); ping(T(14, 0.95), 0.2)               # 14 neutral
-roll(T(15, 0.1), E(15), 0.3)                                                              # 15 pushing
-whoosh(T(16, 0.15), 0.6, 0.2); ping(T(16, 0.85), 0.35)                                    # 16 15 kg
-skitter(T(17, 0.1), E(17), 0.18, 22); creak(T(17, 0.4), 1.0, 0.2)                         # 17 team
-creak(T(18, 0.3), 1.5, 0.3)                                                               # 18 straining
-rise(T(19, 0.0), T(19, 0.72), 0.25); boom(T(19, 0.76), 0.6); ping(T(19, 0.9), 0.3)        # 19 100x
-for i in range(4): click(T(20, 0.4 + 0.28 * i), 0.4)                                      # 20 chain links
-creak(T(21, 0.1), 1.0, 0.22); ping(T(21, 0.35), 0.2)                                      # 21 pull
-clang(T(22, 0.75), 0.35, 460); thud(T(22, 0.75), 0.4, 60, 0.3)                            # 22 anchor
-skitter(T(23, 0.0), E(23), 0.22, 45); click(T(23, 1.4), 0.3)                              # 23 hooking up
-ping(T(24, 0.25), 0.35); rise(T(24, 0.9), E(24), 0.2)                                     # 24 thirty thousand
-creak(T(25, 0.5), 0.9, 0.32); boom(T(25, 1.45), 0.7); roll(T(25, 1.45), E(25), 0.35)      # 25 it moves
-roll(T(26, 0.0), E(26), 0.18); skitter(T(26, 0.0), E(26), 0.2, 45); ping(T(26, 1.45), 0.25)  # 26 question
-roll(T(27, 0.0), E(27), 0.14); skitter(T(27, 0.0), E(27), 0.13, 40); ping(T(27, 1.1), 0.35); ping(T(27, 1.27), 0.28)  # 27 yes
-roll(T(28, 0.0), E(28), 0.12); skitter(T(28, 0.0), E(28), 0.12, 30)                       # 28 owner
-click(T(29, 0.05), 0.35); thud(T(29, 0.6), 0.35, 70, 0.25); horn(T(29, 1.45), 0.35, 0.22) # 29 handbrake
+cheer(0.0, E(1), 0.26)                                                                    # 1  crowd jumping
+for k in range(4): thud(T(1, 0.3 + 0.75 * k), 0.4, 65, 0.2)
+boom(T(2, 0.7), 0.7); ping(T(2, 0.8), 0.25)                                               # 2  push the Earth?
+cheer(T(3, 0.0), E(5), 0.17); pop(T(4, 0.05), 0.25)                                       # 3-5 crowd
+rise(T(5, 0.0), T(5, 1.2), 0.18); ping(T(5, 0.5), 0.3)                                    # 5  one billion
+ping(T(6, 0.35), 0.3); ping(T(6, 1.45), 0.35)                                             # 6  Jakarta vs crowd
+for shot, f in ((7, 520), (8, 620), (9, 740)): beep(T(shot, 0.05), f, 0.3, 0.4); creak(T(shot, 0.1), 0.35, 0.14)  # countdown
+whoosh(T(10, 0.1), 0.7, 0.5); cheer(T(10, 0.1), E(10), 0.3); thud(T(10, 0.12), 0.6, 60, 0.3)  # 10 jump
+for i in range(16): thud(T(11, 0.1 + 1.45 * (i / 16)), 0.18, 80, 0.1)                     # 11 piling up
+creak(T(11, 0.3), 1.6, 0.25); boom(T(11, 2.2), 0.55); ping(T(11, 2.22), 0.3)
+crack(T(12, 0.5), 0.6); boom(T(12, 0.5), 0.35)                                            # 12 scary
+rise(21.5, TAPI - 0.25, 0.4); boom(TAPI - 0.05, 0.75)                                     # "Tapi"
+rise(T(14, 0.0), T(14, 0.5), 0.2); boom(T(14, 0.55), 0.55)                                # 14 100 trillion
+whoosh(T(15, 0.15), 0.8, 0.3); cheer(T(15, 0.1), E(15), 0.13)                             # 15 jump
+buzz_down(T(16, 0.35), 1.0, 0.2); thud(T(16, 0.35), 0.55, 45, 0.7)                        # 16 Earth pushed
+whoosh(T(17, 0.05), 0.6, 0.25); rise(T(17, 0.8), E(17), 0.3)                              # 17 how far?
+boom(T(18, 1.6), 0.6); ping(T(18, 1.62), 0.4)                                             # 18 two protons
+ping(T(19, 0.4), 0.2); zap(T(19, 1.2), 0.12)                                              # 19 atom
+click(T(20, 0.35), 0.35)                                                                  # 20 not all
+whoosh(T(21, 0.05), 0.6, 0.35, up=False); boom(T(21, 0.7), 0.7)                           # 21 landing
+rise(T(22, 0.5), T(22, 3.0), 0.2); thud(T(22, 3.02), 0.5, 55, 0.4)                        # 22 gravity
+ping(T(23, 1.1), 0.35); ping(T(23, 1.27), 0.28)                                           # 23 back in place
+ping(T(24, 1.0), 0.25)                                                                    # 24 question
+for i in range(6): click(T(25, 0.15 + 0.45 * i), 0.35)                                    # 25 stopwatch
+ping(T(25, 1.75), 0.35)
+cheer(T(26, 0.0), E(26), 0.18)                                                            # 26 harder?
+for dt, g in ((0.1, 0.18), (0.55, 0.24), (0.7, 0.16), (1.35, 0.22)): horn(T(27, dt), 0.28, g)  # 27 traffic
+cheer(T(27, 0.0), E(27), 0.14)
+horn(T(28, 0.0), 0.12, 0.25); boom(T(28, 0.12), 0.45); cheer(T(28, 0.3), DUR, 0.18)       # 28 go home!
 
 # ---------------- quiet music: a slow tense pad ----------------
 tt = np.arange(N) / SR
