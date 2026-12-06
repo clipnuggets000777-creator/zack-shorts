@@ -142,7 +142,7 @@ def cheer(t0, t1, g=0.2):  # murmur of a very large crowd
     put(t0, y / (np.abs(y).max() + 1e-9), g)
 
 # cuts: a short whoosh at every shot change (the "Tapi" dip to black gets a riser and a hit instead)
-TAPI = 8.30
+TAPI = 27.71
 for b in BOUNDS[1:]:
     if abs(b - TAPI) > 0.8: whoosh(b - 0.18, 0.32, 0.22)
 T = lambda shot, local: BOUNDS[shot - 1] + local
@@ -172,31 +172,33 @@ def fireroar(a, b, g=0.2):
 def squish(a, b, g=0.2):  # thick sambal plopping
     for t in np.arange(a, b, 0.14): splash(float(t + rng.random() * 0.05), 0.16, g * (0.5 + 0.5 * rng.random()))
 
-air(0.0, E(1), 0.07, 700); squish(T(1, 0.5), T(1, 3.1), 0.2); pop(T(1, 1.92), 0.35)                 # 1  sambal pours
+air(0.0, E(1), 0.07, 700); pop(T(1, 1.55), 0.35); whistle(T(1, 0.2), T(1, 1.2), 0.06, 500, 900)     # 1  hook
 cheer(T(2, 0.0), E(2), 0.22); pop(T(2, 0.52), 0.3)                                                   # 2  sure it can
-fireroar(T(3, 0.75), T(3, 2.8), 0.2); boing(T(3, 0.15), 0.18, 320, 0.5); pop(T(3, 1.02), 0.35)       # 3  so spicy
-rise(6.4, TAPI - 0.35, 0.34); boom(TAPI - 0.05, 0.72)                                                # "Tapi"
-beep(T(4, 0.25), 620, 0.2, 0.22); pop(T(4, 0.72), 0.3); ping(T(4, 2.15), 0.4); thud(T(4, 2.12), 0.45, 70, 0.25)  # 4  not hot
-for i in range(5): pop(T(5, 0.95 + 0.42 * i), 0.22)
-beep(T(5, 1.8), 700, 0.2, 0.24); beep(T(5, 2.12), 700, 0.2, 0.24); beep(T(5, 2.44), 700, 0.2, 0.2); ping(T(5, 3.32), 0.35)  # 5  nerve fooled
-fireroar(T(6, 0.0), T(6, 2.9), 0.16); pop(T(6, 1.52), 0.3); ping(T(6, 2.42), 0.38)                   # 6  same temperature
-for k in range(3): boing(T(7, 0.22 + 0.9 * k), 0.14, 380, 0.3)
-pop(T(7, 0.62), 0.25); buzz_down(T(7, 1.7), 0.7, 0.14)                                               # 7  no nerves
-whistle(T(8, 0.2), T(8, 2.2), 0.1, 300, 900); pop(T(8, 1.02), 0.3)
-for k in range(6): pop(T(8, 0.7 + 0.24 * k), 0.1)                                                    # 8  only temperature
-pop(T(9, 0.17), 0.3); whistle(T(9, 1.4), T(9, 1.8), 0.1, 1200, 500); splash(T(9, 1.8), 0.4, 0.26)
-ping(T(9, 3.22), 0.35); buzz_down(T(9, 3.9), 0.65, 0.2)                                              # 9  only a third
-air(T(10, 0.0), E(10), 0.13, 600); boom(T(10, 1.52), 0.35)                                           # 10 a million tonnes
-pop(T(11, 0.17), 0.25); whistle(T(11, 0.45), T(11, 1.4), 0.09, 400, 1000); ping(T(11, 1.28), 0.35)   # 11 100 metres
-rise(T(12, 0.15), T(12, 1.35), 0.18); squish(T(12, 0.2), T(12, 2.5), 0.17); boom(T(12, 1.38), 0.42)  # 12 three million tonnes
-for k in range(26): click(T(13, 0.07 + 0.055 * k), 0.22)
-pop(T(13, 0.27), 0.35); pop(T(13, 1.02), 0.2); pop(T(13, 1.52), 0.25)                                # 13 two harvests
-air(T(14, 0.0), E(14), 0.07, 700); creak(T(14, 0.6), 1.2, 0.16); pop(T(14, 1.92), 0.35); rise(T(14, 1.9), E(14), 0.14)  # 14 question
-ping(T(15, 0.12), 0.45); thud(T(15, 0.12), 0.5, 65, 0.3); bubbles(T(15, 0.2), T(15, 1.7), 0.2, 14)   # 15 yes
-whistle(T(16, 0.1), T(16, 1.0), 0.1, 900, 420); pop(T(16, 0.72), 0.3); buzz_down(T(16, 1.6), 0.6, 0.15)  # 16 no work at all
-for i in range(5): pop(T(17, 0.07 + 0.16 * i), 0.2 + 0.03 * i)
-pop(T(17, 0.52), 0.35); ping(T(17, 1.95), 0.38)                                                      # 17 comment
-pop(T(18, 0.12), 0.4); click(T(18, 1.45), 0.7); ping(T(18, 1.47), 0.4); click(T(18, 2.3), 0.7); ping(T(18, 2.32), 0.35); pop(T(18, 0.62), 0.3); pop(T(18, 1.72), 0.3)  # 18 like subscribe follow
+pop(T(3, 0.37), 0.32); pop(T(3, 1.17), 0.32); click(T(3, 0.15), 0.4); whistle(T(3, 1.0), T(3, 1.9), 0.07, 500, 1100)  # 3  wide and light
+air(T(4, 0.0), E(4), 0.2, 1200); whistle(T(4, 0.3), T(4, 3.2), 0.1, 1600, 500); ping(T(4, 3.2), 0.38)  # 4  200 km/h
+click(T(5, 0.45), 0.5); whistle(T(5, 0.4), T(5, 1.5), 0.07, 400, 900); pop(T(5, 2.2), 0.35); ping(T(5, 2.3), 0.35)  # 5  nine metres
+click(T(6, 0.25), 0.5); pop(T(6, 0.95), 0.35); ping(T(6, 1.0), 0.3)                                  # 6  one centimetre
+for k in range(3): boing(T(7, 0.2 + 0.4 * k), 0.12, 380, 0.3)
+pop(T(7, 0.72), 0.3)                                                                                 # 7  almost the same
+pop(T(8, 0.47), 0.3); thud(T(8, 1.0), 0.5, 65, 0.3); whistle(T(8, 0.9), T(8, 1.3), 0.08, 300, 900); boom(T(8, 1.78), 0.4); buzz_down(T(8, 1.8), 0.6, 0.18)  # 8  three cm, finished
+air(T(9, 0.0), E(9), 0.2, 1100); whistle(T(9, 0.2), T(9, 4.3), 0.11, 1700, 450); pop(T(9, 2.52), 0.35)  # 9  still too fast
+rise(TAPI - 2.0, TAPI - 0.35, 0.34); boom(TAPI - 0.05, 0.72)                                         # "Tapi"
+for k in range(6): crack(T(10, 0.55 + 0.4 * k), 0.18)
+ping(T(10, 0.7), 0.35); pop(T(10, 0.62), 0.3)                                                        # 10 crunchy problem
+creak(T(11, 0.15), 1.2, 0.18)
+for k in range(8): crack(T(11, 0.3 + 0.1 * k), 0.2)
+pop(T(11, 0.62), 0.35)                                                                               # 11 brittle
+creak(T(12, 0.1), 3.4, 0.2); rise(T(12, 1.4), E(12), 0.22)
+for k in range(5): crack(T(12, 2.0 + 0.3 * k), 0.12)                                                 # 12 hanging
+crack(T(13, 0.3), 0.8); boom(T(13, 0.3), 0.5); whistle(T(13, 0.4), E(13), 0.1, 1500, 400); pop(T(13, 0.32), 0.35)  # 13 krak
+air(T(14, 0.0), E(14), 0.07, 700); bubbles(T(14, 0.2), T(14, 3.2), 0.2, 14); splash(T(14, 2.5), 0.5, 0.2); buzz_down(T(14, 2.7), 0.7, 0.16); pop(T(14, 2.92), 0.35)  # 14 soggy
+pop(T(15, 0.32), 0.3); ping(T(15, 0.35), 0.3); creak(T(15, 0.8), 1.2, 0.1)                           # 15 can it?
+for k in range(6): click(T(16, 0.12 + 0.2 * k), 0.16)
+ping(T(16, 1.1), 0.4); pop(T(16, 1.08), 0.35)                                                        # 16 on paper
+air(T(17, 0.0), E(17), 0.18, 1100); whistle(T(17, 0.2), T(17, 3.2), 0.1, 1500, 500); pop(T(17, 2.4), 0.3); boing(T(17, 2.45), 0.1, 300, 0.4)  # 17 a snack
+for i in range(4): pop(T(18, 0.12 + 0.16 * i), 0.22 + 0.03 * i)
+pop(T(18, 0.45), 0.3); pop(T(18, 1.52), 0.35)                                                        # 18 favourite?
+pop(T(19, 0.72), 0.4); click(T(19, 1.45), 0.7); ping(T(19, 1.47), 0.4); click(T(19, 2.3), 0.7); ping(T(19, 2.32), 0.35); pop(T(19, 1.08), 0.3); pop(T(19, 1.78), 0.3); pop(T(19, 2.45), 0.35)  # 19 like subscribe follow comment
 
 # ---------------- quiet music: a slow tense pad ----------------
 tt = np.arange(N) / SR
