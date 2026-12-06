@@ -8,14 +8,6 @@ const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, 
 const sph = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = mesh(new THREE.SphereGeometry(r, 24, 16), mat, x, y, z); m.scale.set(sx, sy, sz); return m; };
 const cap = (r, l, mat, x, y, z) => mesh(new THREE.CapsuleGeometry(r, l, 6, 14), mat, x, y, z);
 
-
-// painted spots (a canvas map), so the spots sit in the fur instead of floating on it
-function spotTex(seed = 5, n = 150, rep = [3, 1]) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#e8b04a'; x.fillRect(0, 0, 1024, 512);
-  const R = rng(seed); for (let i = 0; i < n; i++) { const px = R() * 1024, py = R() * 512, r = 6 + R() * 9; const gr = x.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(38,22,10,1)'); gr.addColorStop(0.75, 'rgba(38,22,10,0.95)'); gr.addColorStop(1, 'rgba(38,22,10,0)'); x.fillStyle = gr; x.beginPath(); x.ellipse(px, py, r, r * (0.8 + R() * 0.4), R() * 3, 0, 7); x.fill(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); t.anisotropy = 4; return t;
-}
-
 // tortoise facing +x, feet on y = 0. g.walk(t, f, k), g.sleepy(k)
 export function tortoise(s = 1) {
   const g = new THREE.Group(); const skin = std(0x8fa64a, { roughness: 0.7 });
@@ -37,9 +29,9 @@ export function tortoise(s = 1) {
 // cheetah facing +x, feet on y = 0. g.run(t, f, k), g.pant(k)
 export function cheetah(s = 1) {
   const g = new THREE.Group(); const fur = std(0xe8b04a, { roughness: 0.75 }), dark = std(0x2a1a0c, { roughness: 0.8 }), belly = std(0xf6e2b0);
-  const sp = (rep, seed, n) => std(0xffffff, { roughness: 0.75, map: spotTex(seed, n, rep) }); const mBody = sp([1, 4], 5, 190), mBulge = sp([1, 1], 7, 120), mLeg = sp([1, 2], 9, 70);
-  const body = mesh(new THREE.SphereGeometry(1, 48, 28), mBody, 0, 1.15, 0); body.scale.set(0.36, 1.5, 0.36); body.rotation.z = Math.PI / 2; g.add(body); g.add(sph(0.4, mBulge, 0.55, 1.18, 0, 1, 0.95, 0.95)); g.add(sph(0.38, mBulge, -0.55, 1.16, 0, 1, 0.95, 0.95));
-  const head = new THREE.Group(); head.position.set(1.12, 1.6, 0); g.add(head); const nk = cap(0.2, 0.35, fur, -0.1, -0.2, 0); nk.rotation.z = -0.5; head.add(nk); head.add(sph(0.3, sp([1, 1], 11, 55), 0.1, 0, 0, 1, 0.95, 0.95)); head.add(sph(0.17, fur, 0.33, -0.08, 0, 1.2, 0.8, 0.85)); head.add(sph(0.055, dark, 0.52, -0.02, 0));
+  const body = cap(0.34, 1.15, fur, 0, 1.15, 0); body.rotation.z = Math.PI / 2; g.add(body); g.add(sph(0.4, fur, 0.55, 1.18, 0, 1, 0.95, 0.95)); g.add(sph(0.38, fur, -0.55, 1.16, 0, 1, 0.95, 0.95));
+  const R = rng(5); for (let i = 0; i < 110; i++) { const x = (R() - 0.5) * 1.9, th = (R() - 0.5) * 2.6; const sp = sph(0.03 + R() * 0.015, dark, x, 1.15 + 0.37 * Math.cos(th) * (Math.abs(x) > 0.6 ? 1.02 : 0.97), 0.37 * Math.sin(th), 1, 1, 0.6); g.add(sp); }
+  const head = new THREE.Group(); head.position.set(1.12, 1.6, 0); g.add(head); const nk = cap(0.2, 0.35, fur, -0.1, -0.2, 0); nk.rotation.z = -0.5; head.add(nk); head.add(sph(0.3, fur, 0.1, 0, 0, 1, 0.95, 0.95)); head.add(sph(0.17, fur, 0.33, -0.08, 0, 1.2, 0.8, 0.85)); head.add(sph(0.055, dark, 0.52, -0.02, 0));
   for (const z of [-0.2, 0.2]) { head.add(sph(0.08, fur, 0.0, 0.27, z * 1.1)); head.add(sph(0.075, std(0xffffff, { roughness: 0.3 }), 0.28, 0.1, z * 0.85)); head.add(sph(0.04, dark, 0.34, 0.1, z * 0.9)); const t = mesh(new THREE.BoxGeometry(0.03, 0.22, 0.03), dark, 0.33, -0.05, z * 0.95); head.add(t); }
   const tongue = sph(0.1, std(0xff6f8a), 0.46, -0.2, 0, 1.4, 0.4, 0.7); head.add(tongue); tongue.visible = false;
   const mkLeg = (x, z) => { const pv = new THREE.Group(); pv.position.set(x, 1.0, z); const up = cap(0.1, 0.4, fur, 0, -0.28, 0); pv.add(up); const kn = new THREE.Group(); kn.position.y = -0.55; pv.add(kn); kn.add(cap(0.075, 0.4, fur, 0, -0.27, 0)); kn.add(sph(0.12, dark, 0.06, -0.55, 0, 1.4, 0.6, 1)); g.add(pv); return { pv, kn }; };
