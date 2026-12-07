@@ -142,7 +142,7 @@ def cheer(t0, t1, g=0.2):  # murmur of a very large crowd
     put(t0, y / (np.abs(y).max() + 1e-9), g)
 
 # cuts: a short whoosh at every shot change (the "Tapi" dip to black gets a riser and a hit instead)
-TAPI = 20.41
+TAPI = 19.42
 for b in BOUNDS[1:]:
     if abs(b - TAPI) > 0.8: whoosh(b - 0.18, 0.32, 0.22)
 T = lambda shot, local: BOUNDS[shot - 1] + local
@@ -172,32 +172,27 @@ def fireroar(a, b, g=0.2):
 def squish(a, b, g=0.2):  # thick sambal plopping
     for t in np.arange(a, b, 0.14): splash(float(t + rng.random() * 0.05), 0.16, g * (0.5 + 0.5 * rng.random()))
 
-pop(T(1, 0.6), 0.35); air(T(1, 0.0), E(1), 0.07, 600)                                                  # 1  hook
-cheer(T(2, 0.0), E(2), 0.18); pop(T(2, 0.25), 0.3); pop(T(2, 0.8), 0.35)                               # 2  many think so
-horn(T(3, 0.3), 0.7, 0.3); thud(T(3, 0.3), 0.35, 60, 0.3); pop(T(3, 0.55), 0.35)                       # 3  strong roar
-thud(T(4, 0.2), 0.4, 60, 0.3)
-for k in range(10): click(T(4, 0.5 + 0.22 * k), 0.15)
-pop(T(4, 1.5), 0.35)                                                                                   # 4  3200 kg
-creak(T(5, 0.3), 0.9, 0.3); ping(T(5, 1.0), 0.3); pop(T(5, 2.3), 0.35)                                 # 5  teeth
-steps(T(6, 0.0), E(6), 0.19, 0.25, 0.25); air(T(6, 0.0), E(6), 0.12, 1200); pop(T(6, 1.4), 0.35)       # 6  runs
-steps(T(7, 0.0), E(7), 0.3, 0.3, 0.4); air(T(7, 0.0), E(7), 0.1, 800)
+pop(T(1, 0.5), 0.35); air(T(1, 0.0), E(1), 0.07, 600); zap(T(1, 1.0), 0.3); boom(T(1, 1.0), 0.4)     # 1  hook
+cheer(T(2, 0.0), E(2), 0.15); pop(T(2, 0.25), 0.3); pop(T(2, 0.8), 0.35)                               # 2  many think so
+zap(T(3, 0.1), 0.5); crack(T(3, 0.12), 0.6); boom(T(3, 0.15), 0.7); pop(T(3, 0.5), 0.35)               # 3  mighty
+zap(T(4, 0.0), 0.3); rise(T(4, 0.3), T(4, 3.0), 0.2); pop(T(4, 1.4), 0.35)                              # 4  megajoules
+pop(T(5, 0.4), 0.3); ping(T(5, 0.5), 0.3); pop(T(5, 1.4), 0.35); pop(T(5, 3.0), 0.35); ping(T(5, 3.05), 0.3)  # 5  kWh
+click(T(6, 0.9), 0.7); zap(T(6, 1.0), 0.5); boom(T(6, 1.0), 0.5); swarm(T(6, 1.1), T(6, 2.4), 0.2)      # 6  plug in
 rise(TAPI - 2.0, TAPI - 0.35, 0.34); boom(TAPI - 0.05, 0.72)                                           # 7 + "Tapi"
-roll(T(8, 0.0), T(8, 1.9), 0.25); horn(T(8, 0.2), 0.5, 0.3); thud(T(8, 1.9), 0.5, 45, 0.4)
-for k in range(8): click(T(8, 2.1 + 0.25 * k), 0.15)
-pop(T(8, 3.3), 0.35)                                                                                   # 8  36 tons
-for i in range(11): pop(T(9, 0.3 + 0.16 * i), 0.2)
-pop(T(9, 0.5), 0.35)                                                                                   # 9  11x
-scrape(T(10, 0.5), 1.4, 0.3); pop(T(10, 0.5), 0.3); ping(T(10, 0.6), 0.3); pop(T(10, 2.55), 0.35)        # 10 friction
-horn(T(11, 0.0), 0.6, 0.3); pop(T(11, 0.1), 0.3); pop(T(11, 0.55), 0.35); buzz_down(T(11, 0.55), 0.5, 0.2)  # 11 not strongest
-for k in range(3): thud(T(12, 0.3 + 0.35 * k), 0.4, 50, 0.3)
-pop(T(12, 0.4), 0.35); pop(T(12, 1.7), 0.35)                                                           # 12 grip
-scrape(T(13, 0.2), 3.7, 0.3); squeak(T(13, 0.5), 0.8, 0.25); pop(T(13, 2.8), 0.35); thud(T(13, 3.9), 0.4, 50, 0.3)  # 13 dragged
+ping(T(7, 1.5), 0.3); pop(T(7, 2.67), 0.35)                                                            # 7  13 Wh
+pop(T(8, 2.87), 0.35); ping(T(8, 0.5), 0.25); swarm(T(8, 0.5), T(8, 4.2), 0.12)                        # 8  20k-100k
+pop(T(9, 0.15), 0.35); crack(T(9, 0.7), 0.4); buzz_down(T(9, 0.75), 0.4, 0.2)                          # 9  not millions
+pop(T(10, 1.2), 0.35); rise(T(10, 0.3), T(10, 2.0), 0.2); zap(T(10, 1.9), 0.3)                         # 10 volts
+pop(T(11, 0.45), 0.35); zap(T(11, 0.3), 0.3)                                                           # 11 amperes
+pop(T(12, 1.3), 0.35); click(T(12, 0.5), 0.5)                                                          # 12 120 V
+zap(T(13, 0.2), 0.5); sizzle(T(13, 0.3), T(13, 2.0), 0.25); crack(T(13, 0.4), 0.5); pop(T(13, 1.2), 0.35)  # 13 fried
 pop(T(14, 0.4), 0.35); ping(T(14, 0.45), 0.3)                                                          # 14 can it?
 boom(T(15, 0.1), 0.7); pop(T(15, 0.12), 0.35); crack(T(15, 0.15), 0.4)                                  # 15 no
-air(T(16, 0.0), E(16), 0.08, 1500); whistle(T(16, 0.2), T(16, 1.8), 0.05, 400, 900); pop(T(16, 1.0), 0.35); ping(T(16, 1.2), 0.3)  # 16 ice
-thud(T(17, 0.1), 0.5, 45, 0.3); squeak(T(17, 0.3), 0.8, 0.2); pop(T(17, 1.2), 0.35); buzz_down(T(17, 1.3), 0.5, 0.2)  # 17 loses
-pop(T(18, 0.3), 0.3); pop(T(18, 0.7), 0.25); pop(T(18, 1.9), 0.35)                                     # 18 which animal
-pop(T(19, 0.1), 0.4); pop(T(19, 1.7), 0.4); pop(T(19, 2.25), 0.3); click(T(19, 2.7), 0.7); ping(T(19, 2.72), 0.4); pop(T(19, 3.0), 0.3); click(T(19, 3.5), 0.7); ping(T(19, 3.52), 0.35)  # 19 comment like subscribe follow
+pop(T(16, 0.8), 0.35); pop(T(16, 2.4), 0.35); ping(T(16, 2.45), 0.3)                                   # 16 theory only
+zap(T(17, 0.1), 0.5); sizzle(T(17, 0.6), T(17, 3.0), 0.25); crack(T(17, 1.0), 0.4); pop(T(17, 2.1), 0.35)  # 17 all fried
+pop(T(18, 0.3), 0.3); pop(T(18, 0.7), 0.25); pop(T(18, 1.5), 0.35)                                     # 18 what to charge?
+pop(T(19, 0.1), 0.4); pop(T(19, 1.95), 0.4); pop(T(19, 2.3), 0.3); click(T(19, 2.75), 0.7); ping(T(19, 2.77), 0.4); pop(T(19, 3.15), 0.3); click(T(19, 3.6), 0.7); ping(T(19, 3.62), 0.35)  # 19 CTA
+
 
 # ---------------- quiet music: a slow tense pad ----------------
 tt = np.arange(N) / SR
