@@ -142,7 +142,7 @@ def cheer(t0, t1, g=0.2):  # murmur of a very large crowd
     put(t0, y / (np.abs(y).max() + 1e-9), g)
 
 # cuts: a short whoosh at every shot change (the "Tapi" dip to black gets a riser and a hit instead)
-TAPI = 8.84
+TAPI = 12.31
 for b in BOUNDS[1:]:
     if abs(b - TAPI) > 0.8: whoosh(b - 0.18, 0.32, 0.22)
 T = lambda shot, local: BOUNDS[shot - 1] + local
@@ -172,24 +172,27 @@ def fireroar(a, b, g=0.2):
 def squish(a, b, g=0.2):  # thick sambal plopping
     for t in np.arange(a, b, 0.14): splash(float(t + rng.random() * 0.05), 0.16, g * (0.5 + 0.5 * rng.random()))
 
-whoosh(T(1, 0.2), 0.25); pop(T(1, 1.0), 0.35); ping(T(1, 1.3), 0.25)                                    # 1  hook
-cheer(T(2, 0.0), E(2), 0.15); pop(T(2, 0.25), 0.3); pop(T(2, 0.7), 0.35); ping(T(2, 0.75), 0.25)        # 2  magic?
-whoosh(T(3, 0.4), 0.35); pop(T(3, 0.9), 0.35); whoosh(T(3, 1.4), 0.3); ping(T(3, 2.35), 0.25)           # 3  throw
-rise(TAPI - 2.0, TAPI - 0.35, 0.34); boom(TAPI - 0.05, 0.72)                                           # 3 + "Tapi"
-crack(T(4, 1.25), 0.45); pop(T(4, 1.65), 0.35); buzz_down(T(4, 1.3), 0.4, 0.2)                         # 4  not magic
-pop(T(5, 0.6), 0.35); air(T(5, 0.0), E(5), 0.08, 1200)                                                 # 5  airplane wing
-pop(T(6, 2.4), 0.35); ping(T(6, 1.6), 0.3); ping(T(6, 1.75), 0.3)                                      # 6  lift
-pop(T(7, 0.7), 0.35); pop(T(7, 3.3), 0.35); ping(T(7, 0.9), 0.3); ping(T(7, 3.4), 0.2)                 # 7  lift sizes
-whoosh(T(8, 0.3), 0.3); pop(T(8, 1.8), 0.35); ping(T(8, 3.4), 0.3)                                     # 8  curve back
-whoosh(T(9, 0.7), 0.3); pop(T(9, 2.35), 0.35); pop(T(9, 3.3), 0.35)                                    # 9  upright + spin
-whoosh(T(10, 0.1), 0.3); crack(T(10, 0.5), 0.45); pop(T(10, 0.25), 0.35)                               # 10 not a frisbee
-pop(T(11, 0.4), 0.35); pop(T(11, 2.1), 0.35); ping(T(11, 2.15), 0.3); click(T(11, 1.4), 0.5)            # 11 2.74 m
-whoosh(T(12, 0.2), 0.3); pop(T(12, 1.6), 0.35); ping(T(12, 1.65), 0.3)                                 # 12 238 m
-pop(T(13, 0.5), 0.35); ping(T(13, 0.55), 0.3)                                                          # 13 can it?
-pop(T(14, 0.05), 0.4); whoosh(T(14, 0.9), 0.3); pop(T(14, 2.5), 0.35); ping(T(14, 3.95), 0.4); cheer(T(14, 3.9), T(14, 4.5), 0.12)  # 14 yes
-pop(T(15, 0.3), 0.3); pop(T(15, 0.7), 0.25); pop(T(15, 1.5), 0.35)                                     # 15 what else
-pop(T(16, 0.15), 0.4); pop(T(16, 2.0), 0.4); pop(T(16, 2.66), 0.3); click(T(16, 3.1), 0.7); ping(T(16, 3.12), 0.4); pop(T(16, 3.42), 0.3); click(T(16, 3.85), 0.7); ping(T(16, 3.87), 0.35)  # 16 CTA
-
+boom(T(1, 0.9), 0.55); whoosh(T(1, 0.95), 0.3); pop(T(1, 1.5), 0.35); ping(T(1, 1.55), 0.25)            # 1  hook: cannon
+cheer(T(2, 0.0), E(2), 0.12); pop(T(2, 0.25), 0.3); boom(T(2, 0.75), 0.25); pop(T(2, 1.0), 0.35)        # 2  crowd thinks
+pop(T(3, 0.1), 0.25); crack(T(3, 0.5), 0.3); crack(T(3, 1.0), 0.3); crack(T(3, 1.5), 0.3); crack(T(3, 2.0), 0.3); pop(T(3, 1.0), 0.35)  # 3  all windows
+boom(T(4, 0.4), 0.7); pop(T(4, 0.55), 0.4); whoosh(T(4, 0.45), 0.3)                                    # 4  so loud
+rise(TAPI - 2.0, TAPI - 0.35, 0.34); boom(TAPI - 0.05, 0.72)                                           # 4 + "Tapi"
+boom(T(5, 0.15), 0.4); whoosh(T(5, 0.3), 0.3); pop(T(5, 0.9), 0.35); buzz_down(T(5, 1.0), 0.8, 0.2)    # 5  fades fast
+pop(T(6, 0.9), 0.35); air(T(6, 0.3), T(6, 2.2), 0.08, 900); ping(T(6, 1.9), 0.25)                      # 6  air squeezed
+pop(T(7, 0.2), 0.35); whoosh(T(7, 0.4), 0.25); pop(T(7, 1.2), 0.35); crack(T(7, 3.05), 0.6)            # 7  pressure breaks glass
+ping(T(8, 1.0), 0.25); crack(T(8, 1.6), 0.55); pop(T(8, 2.5), 0.35)                                    # 8  psi
+boom(T(9, 0.2), 0.4); crack(T(9, 0.65), 0.4); crack(T(9, 1.2), 0.35); pop(T(9, 1.0), 0.35); pop(T(9, 2.6), 0.35)  # 9  farther
+pop(T(10, 0.2), 0.3); boom(T(10, 0.7), 0.6); pop(T(10, 3.0), 0.35)                                     # 10 study
+pop(T(11, 0.6), 0.25); pop(T(11, 1.9), 0.4); ping(T(11, 2.2), 0.3); buzz_down(T(11, 1.0), 1.0, 0.18)   # 11 a third
+pop(T(12, 0.15), 0.3); pop(T(12, 2.0), 0.35); pop(T(12, 3.8), 0.35); ping(T(12, 4.0), 0.3)             # 12 30 lb
+pop(T(13, 0.3), 0.3); pop(T(13, 1.7), 0.35); ping(T(13, 1.75), 0.3)                                    # 13 738
+pop(T(14, 0.45), 0.35); click(T(14, 0.5), 0.4); click(T(14, 0.8), 0.4); click(T(14, 1.2), 0.4); click(T(14, 1.6), 0.4)  # 14 53 broke
+boom(T(15, 0.1), 0.4); crack(T(15, 0.5), 0.3); crack(T(15, 0.8), 0.3); crack(T(15, 1.1), 0.3); pop(T(15, 0.9), 0.35)  # 15 facing
+pop(T(16, 0.4), 0.4); ping(T(16, 0.45), 0.3); pop(T(16, 1.2), 0.3)                                     # 16 question
+pop(T(17, 0.1), 0.4); thud(T(17, 0.12), 0.6); pop(T(17, 0.3), 0.3)                                     # 17 no
+boom(T(18, 0.1), 0.5); crack(T(18, 0.5), 0.3); crack(T(18, 0.8), 0.3); pop(T(18, 0.5), 0.35); pop(T(18, 1.5), 0.35)  # 18 near
+pop(T(19, 0.2), 0.3); whoosh(T(19, 0.5), 0.25); pop(T(19, 1.1), 0.35); ping(T(19, 1.15), 0.25)         # 19 how far
+pop(T(20, 0.1), 0.4); crack(T(20, 1.2), 0.3); pop(T(20, 1.65), 0.4); pop(T(20, 2.05), 0.3); click(T(20, 2.45), 0.7); ping(T(20, 2.47), 0.4); pop(T(20, 3.0), 0.3); click(T(20, 3.4), 0.7); ping(T(20, 3.42), 0.35)  # 20 CTA
 
 # ---------------- quiet music: a slow tense pad ----------------
 tt = np.arange(N) / SR
