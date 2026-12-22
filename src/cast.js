@@ -32,7 +32,8 @@ function face(head, o) {
   head.add(sph(0.026, o.skin, [0, -0.025, 0.2], [0.85, 1.2, 1]));
   const mouth = sph(0.05, mat(0x3a0a0c, 0.9), [0, -0.092, 0.172], [1, 0.2, 0.4]); head.add(mouth);
   const teeth = mesh(new THREE.BoxGeometry(0.06, 0.016, 0.012), mat(0xe8e0c4, 0.4), [0, -0.078, 0.19]); head.add(teeth);
-  return (open, mood = 0) => {
+  return (open, mood = 0, blink = 0, look = 0) => {
+    for (const { e, p, s } of eyes) { const k = 1 - blink * 0.9; e.scale.y = (o.droop ? 0.72 : 1) * k; p.scale.y = k; p.position.x = s * 0.066 + look * 0.013; }
     mouth.scale.set(1 + open * 0.2, 0.18 + open * 0.8, 0.4); teeth.visible = open > 0.3; teeth.position.y = -0.092 + open * 0.034;
     for (const { b, s } of eyes) { b.rotation.z = Math.PI / 2 - s * (0.16 - mood * 0.55); b.position.y = 0.078 + (mood < 0 ? 0.015 : 0); }
   };
@@ -109,8 +110,9 @@ export function kunti(i = 0) {
   head.add(mesh(new THREE.SphereGeometry(0.2, 32, 16, 0, Math.PI * 2, 0, 1.12), hair, [0, 0.014, -0.012], [0.96, 1.08, 1], [-0.22, 0, 0]));
   head.add(sph(0.18, hair, [0, -0.04, -0.075], [1.08, 1.3, 0.8]));
   const back = mesh(new THREE.CylinderGeometry(0.17, 0.27, 0.85, 32, 8, true, Math.PI * 0.6, Math.PI * 0.8), mat(0x0d0b10, 0.75, { side: THREE.DoubleSide }), [0, -0.36, -0.01]); head.add(back);
-  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) head.add(capsule(0.03 - k * 0.005, 0.55 - k * 0.1, hair, [s * (0.16 - k * 0.012), -0.22 + k * 0.04, 0.04 + k * 0.035], [1, 1, 0.7], [0, 0, s * (0.07 + k * 0.02)]));
-  return { root, body, spine, head, arms, legs: [], kind: 'K', set, skin, gown, phase: i * 1.31 };
+  const locks = [];
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const h = 0.55 - k * 0.1, g = new THREE.Group(); g.position.set(s * (0.15 - k * 0.012), 0.06, 0.04 + k * 0.035); g.add(capsule(0.03 - k * 0.005, h, hair, [0, -h / 2, 0], [1, 1, 0.7])); head.add(g); locks.push({ g, z: s * (0.08 + k * 0.025), k: k + s }); }
+  return { root, body, spine, head, arms, legs: [], locks, back, gownGeo: lg, gownBase: lg.attributes.position.array.slice(), kind: 'K', set, skin, gown, phase: i * 1.31 };
 }
 
 export function pocong(i = 0) {
@@ -150,38 +152,3 @@ export function skeleton(i = 0) {
 const FACTORY = { Z: zombie, H: human, S: (i) => human(i, true), K: kunti, P: pocong, M: monkey };
 export function makeActor(type, i, num) { return type === 'Z' ? zombie(num != null ? num - 1 : i, num) : FACTORY[type](i); }
 
-// pose tiap karakter: hanya bergantung pada t
-export function pose(c, act, t) {
-  const p = t * 1.0 + c.phase, walk = (act === 'walk' || act === 'run') ? 1 : 0, sp = act === 'run' ? 9 : 3.6;
-  const B = c.body; B.position.set(0, 0, 0); B.rotation.set(0, 0, 0);
-  if (c.kind === 'M') c.root.scale.setScalar(0.68);
-  let open = 0, mood = 0;
-  const arm = (s, x, z, bend) => { const a = c.arms[s]; if (!a) return; a.up.rotation.set(x, 0, z); a.lo.rotation.set(bend, 0, 0); };
-  for (const l of c.legs) { l.up.rotation.set(0, 0, 0); l.lo.rotation.set(0, 0, 0); }
-  if (c.kind === 'Z') { arm(0, -1.25 + Math.sin(p * 2) * 0.1, -0.08, -0.15); arm(1, -1.05 + Math.cos(p * 1.7) * 0.12, 0.08, -0.3); c.head.rotation.set(0.1, Math.sin(p * 0.7) * 0.15, Math.sin(p * 0.9) * 0.22); c.spine.rotation.set(0.14, 0, Math.sin(p * 1.3) * 0.05); open = 0.3 + 0.2 * Math.sin(p * 2.2); }
-  else if (c.kind === 'K') { arm(0, -0.12, -0.14 - Math.sin(p) * 0.04, -0.1); arm(1, -0.12, 0.14 + Math.sin(p) * 0.04, -0.1); c.head.rotation.set(0.05, 0, Math.sin(p * 0.6) * 0.1); c.spine.rotation.set(0, 0, 0); B.position.y = 0.12 + Math.sin(p * 1.8) * 0.07; }
-  else if (c.arms.length) { arm(0, Math.sin(p) * 0.05, -0.12, -0.1); arm(1, -Math.sin(p) * 0.05, 0.12, -0.1); c.head.rotation.set(0, Math.sin(p * 0.8) * 0.2, 0); c.spine.rotation.set(0, 0, 0); }
-  if (walk && c.kind !== 'K') {
-    const w = t * sp + c.phase;
-    c.legs.forEach((l, k) => { const q = w + k * Math.PI; l.up.rotation.x = Math.sin(q) * (act === 'run' ? 0.8 : 0.4); l.lo.rotation.x = Math.max(0, -Math.cos(q)) * (act === 'run' ? 1.2 : 0.55); });
-    if (c.kind === 'H' || c.kind === 'M') { arm(0, -Math.sin(w) * 0.9, -0.15, -1.1); arm(1, Math.sin(w) * 0.9, 0.15, -1.1); c.spine.rotation.x = 0.2; open = 0.7; mood = -1; }
-    B.position.y = Math.abs(Math.cos(w)) * 0.045;
-  }
-  if (c.kind === 'P') B.position.y = Math.abs(Math.sin(p * 2.4)) * 0.18;
-  switch (act) {
-    case 'laugh': open = 0.55 + 0.45 * Math.abs(Math.sin(p * 11)); c.head.rotation.x = -0.22 + Math.sin(p * 11) * 0.05; mood = 0.5; break;
-    case 'scared': arm(0, -0.5, -0.9, -2.0); arm(1, -0.5, 0.9, -2.0); open = 1; mood = -1; B.position.x = Math.sin(t * 30 + c.phase) * 0.012; break;
-    case 'attack': arm(0, -2.0 + Math.sin(p * 7) * 0.5, -0.2, -0.5); arm(1, -1.6 - Math.sin(p * 7) * 0.5, 0.2, -0.5); c.spine.rotation.x = 0.25; open = 0.7; mood = 1; break;
-    case 'bite': arm(0, -1.5, 0.15, -0.3); arm(1, -1.5, -0.15, -0.3); open = Math.abs(Math.sin(p * 6)); c.spine.rotation.x = 0.3; mood = 1; break;
-    case 'angry': mood = 1; open = 0.6; arm(0, -0.3, -1.1, -1.4); arm(1, -0.3, 1.1, -1.4); B.position.x = Math.sin(t * 26 + c.phase) * 0.015; break;
-    case 'sleep': c.head.rotation.set(0.35, 0, 0.3); open = 0; break;
-    case 'sit': if (c.kind === 'Z') { c.legs.forEach(l => { l.up.rotation.x = -1.5; l.lo.rotation.x = 0.1; }); B.position.y = -0.7; arm(0, -0.3, -0.2, -0.3); arm(1, -0.3, 0.2, -0.3); } else { B.position.y = -0.38; c.head.rotation.x = 0.28; } break;
-    case 'awake': c.legs.forEach(l => { l.up.rotation.x = -1.5; }); B.position.y = -0.7; open = 0.8; mood = 1; c.head.rotation.set(-0.1, 0, 0); break;
-    case 'fall': B.rotation.x = -Math.min(1.45, t * t * 3); B.position.y = 0.1; open = 1; mood = -1; break;
-    case 'lie': B.rotation.z = Math.PI / 2; B.position.set(0.85, 0.2, 0); arm(0, 0, -0.1, 0); arm(1, 0, 0.1, 0); c.head.rotation.set(0, 0, 0); open = 0.2; break;
-    case 'sink': B.position.y = -0.55 - Math.min(0.12, t * 0.03); break;
-    case 'hurt': if (c.arms[0]) c.arms[0].lo.visible = false; c.spine.rotation.z = 0.18; open = 0.6; break;
-    case 'ghost': break;
-  }
-  c.set(open, mood);
-}

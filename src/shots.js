@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { makeActor, pose, skeleton, mesh, sph, cyl, capsule } from './cast.js';
+import { makeActor, skeleton, mesh, sph, cyl, capsule } from './cast.js';
 import { buildEnv, ship, rng } from './env.js';
+import { sample, apply, blend, ease } from './anim.js';
+import { CUES } from './cues.js';
 import { DURATION, CAPTIONS, ROWS } from './timing.js';
 export { DURATION, CAPTIONS };
 const big = ROWS.find(r => r.text.startsWith('Tapi... di suatu')).start;
@@ -39,6 +41,15 @@ const VIEW = { // yaw, pitch, ruang tambahan
   high: [0.2, 0.55, 1.15], side: [0.62, 0.11, 1.1], pan: [0, 0.12, 1.0], aerial: [0.35, 0.55, 1], aerial2: [-0.7, 0.8, 1],
 };
 
+const syl = (w) => (w.toLowerCase().match(/[aiueo]/g) || []).length + 1.2 * (w.match(/[.,!?]/g) || []).length;
+function wordTime(row, word) {
+  const ws = row.text.split(' '), tot = ws.reduce((a, w) => a + syl(w), 0), [a, b] = row.voice;
+  let acc = 0;
+  for (const w of ws) { if (w.toLowerCase().includes(word.toLowerCase())) return a - row.start + (b - a) * acc / tot; acc += syl(w); }
+  console.warn('cue tidak ketemu: ' + word + ' / ' + row.text); return 0.5;
+}
+const cueFor = (row) => CUES[Object.keys(CUES).find(k => row.text.startsWith(k))] || [];
+
 function build(row, idx, { makeStage }) {
   const [place, time] = row.env.split('-');
   const scene = makeStage({ shadowSize: place === 'island' ? 16 : 9, sunDir: [-4, 8, 6] });
@@ -74,13 +85,16 @@ function build(row, idx, { makeStage }) {
   // properti
   if (fx.includes('bones')) { const n = place === 'beach' ? 7 : 1; for (let i = 0; i < n; i++) { const s = skeleton(i); s.position.set((i - (n - 1) / 2) * 2.1, 0.02, (i % 2) * -1.4); s.rotation.y = i * 0.9 - 0.2; scene.add(s); } const w = n > 1 ? 7 : 1.3; grow(-w, 0, -1); grow(w, 0.8, 0.8); }
   if (fx.includes('gown')) { const g = mesh(new THREE.SphereGeometry(0.45, 24, 12), mat(0xf2f4f6), [0.3, 0.05, -0.6], [1.6, 0.18, 0.8]); scene.add(g); grow(1.1, 0.3, -0.6); }
-  if (fx.includes('fallen')) for (let i = 0; i < 9; i++) { const g = new THREE.Group(); g.add(cyl(0.11, 0.14, 2, mat(0x8a9a52), [0, 0, 0], [1, 1, 1], [0, 0, Math.PI / 2])); g.add(sph(0.6, mat(0x4f9b3e), [1.3, 0.02, 0], [1.3, 0.1, 0.5])); g.position.set((i - 4) * 1.6, 0.14, -2 - (i % 3) * 0.7); g.rotation.y = i * 1.3; scene.add(g); }
-  if (fx.includes('lizard')) { const g = new THREE.Group(), m = mat(0x5d6b3a); g.add(capsule(0.17, 0.75, m, [0, 0.22, 0], [1, 1, 1], [0, 0, Math.PI / 2])); g.add(sph(0.17, m, [-0.66, 0.3, 0], [1.4, 0.8, 0.9])); g.add(mesh(new THREE.ConeGeometry(0.13, 1.1, 10), m, [1.05, 0.2, 0], [1, 1, 1], [0, 0, -Math.PI / 2])); for (const x of [-0.3, 0.35]) for (const z of [-0.2, 0.2]) g.add(capsule(0.045, 0.14, m, [x, 0.09, z])); g.position.set(1.75, 0, 0.1); g.rotation.y = 0.1; scene.add(g); ups.push(t => { g.position.x = 1.75 + t * 0.12; }); grow(3.6, 0.7, 0.4); }
-  if (fx.includes('peel')) { const g = new THREE.Group(), y = mat(0xf2cf2e); for (let i = 0; i < 3; i++) g.add(capsule(0.035, 0.2, y, [Math.cos(i * 2.1) * 0.08, Math.sin(i * 2.1) * 0.08, 0], [1, 1, 0.4], [0, 0, i * 2.1 - Math.PI / 2])); scene.add(g); ups.push(t => { const k = Math.min(1, (t % 1.6) / 1.0); g.position.set(0.8 - 1.7 * k, 1.2 + Math.sin(k * Math.PI) * 0.8 + 0.3 * k, 0.25); g.rotation.z = t * 9; }); }
+  if (fx.includes('fallen')) { const falling = row.text.includes('merobohkan'), t0 = falling ? wordTime(row, 'merobohkan') - 0.4 : -9;
+    for (let i = 0; i < 9; i++) { const g = new THREE.Group(), pivot = new THREE.Group(); g.add(pivot); pivot.add(cyl(0.11, 0.14, 2, mat(0x8a9a52), [0, 1, 0])); for (let k = 0; k < 5; k++) { const l = sph(0.45, mat(0x4f9b3e), [Math.cos(k * 1.26) * 0.4, 2, Math.sin(k * 1.26) * 0.4], [1.2, 0.08, 0.4]); l.rotation.y = -k * 1.26; pivot.add(l); }
+      g.position.set((i - 4) * 1.6, 0.14, -2 - (i % 3) * 0.7); g.rotation.y = (i % 2 ? 1 : -1) * 0.25; scene.add(g);
+      const set = (t) => { const u = Math.min(1, Math.max(0, (t - t0 - Math.abs(i - 4) * 0.22) / 0.9)); pivot.rotation.z = -1.52 * u * u; }; set(0); ups.push(set); } }
+  if (fx.includes('lizard')) { const g = new THREE.Group(), m = mat(0x5d6b3a); g.add(capsule(0.17, 0.75, m, [0, 0.22, 0], [1, 1, 1], [0, 0, Math.PI / 2])); g.add(sph(0.17, m, [-0.66, 0.3, 0], [1.4, 0.8, 0.9])); g.add(mesh(new THREE.ConeGeometry(0.13, 1.1, 10), m, [1.05, 0.2, 0], [1, 1, 1], [0, 0, -Math.PI / 2])); for (const x of [-0.3, 0.35]) for (const z of [-0.2, 0.2]) g.add(capsule(0.045, 0.14, m, [x, 0.09, z])); g.position.set(1.75, 0, 0.1); g.rotation.y = 0.1; scene.add(g); ups.push(t => { g.position.x = 1.75 + t * 0.3; for (const a of actors) a.c.root.position.x = a.px + t * 0.3; }); grow(3.6, 0.7, 0.4); }
+  if (fx.includes('peel')) { const g = new THREE.Group(), y = mat(0xf2cf2e); for (let i = 0; i < 3; i++) g.add(capsule(0.035, 0.2, y, [Math.cos(i * 2.1) * 0.08, Math.sin(i * 2.1) * 0.08, 0], [1, 1, 0.4], [0, 0, i * 2.1 - Math.PI / 2])); scene.add(g); const t0 = wordTime(row, 'melempar') + 0.5; ups.push(t => { const k = Math.min(1, Math.max(0, (t - t0) / 0.8)); g.visible = t >= t0 - 0.05; g.position.set(0.8 - 1.7 * k, 1.2 + Math.sin(k * Math.PI) * 0.8 + 0.3 * k, 0.25); g.rotation.z = t * 9; }); }
   if (fx.includes('nail')) {
     const g = new THREE.Group(), m = mat(0xb9bec6, { metalness: 1, roughness: 0.3, emissive: 0x333840 });
     g.add(cyl(0.02, 0.02, 0.34, m, [0, 0.17, 0])); g.add(mesh(new THREE.ConeGeometry(0.02, 0.1, 10), m, [0, -0.05, 0], [1, 1, 1], [Math.PI, 0, 0])); g.add(cyl(0.07, 0.07, 0.025, m, [0, 0.35, 0])); scene.add(g);
-    const k = actors.find(a => a.c.kind === 'K'); ups.push(t => { const p = Math.min(1, t / 1.1); g.scale.setScalar(1.7); g.position.set(k.px, 2.0 + (1 - p * p) * 0.5, k.pz + 0.05); }); grow(k.px, 2.9, k.pz);
+    const k = actors.find(a => a.c.kind === 'K'); const tn = row.text.includes('memaku') ? wordTime(row, 'memaku') + 0.65 : 1.1; ups.push(t => { const p = Math.min(1, Math.max(0, (t - tn + 0.5) / 0.5)); g.visible = t > tn - 0.55; g.scale.setScalar(1.7); g.position.set(k.px, 2.0 + (1 - p * p) * 0.5, k.pz + 0.05); }); grow(k.px, 2.9, k.pz);
   }
   if (fx.includes('tooth')) { const g = new THREE.Group(), m = mat(0xf3e9c6, { roughness: 0.25, emissive: 0x4a4020 }); g.add(sph(0.22, m, [0, 0, 0], [1.25, 0.72, 0.9])); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(sph(0.09, m, [x * 0.13, 0.13, z * 0.08])); for (const s of [-1, 1]) g.add(mesh(new THREE.ConeGeometry(0.085, 0.5, 14), m, [s * 0.19, -0.31, 0], [1, 1, 1], [Math.PI, 0, s * 0.3])); g.position.set(0, 1.05, 0); g.scale.setScalar(1.25); scene.add(g); ups.push(t => { g.rotation.y = t * 1.6; }); grow(-0.9, 0.3, 0); grow(0.9, 1.7, 0); }
   if (fx.includes('splash')) { const w = mesh(new THREE.BoxGeometry(5, 0.05, 2.5), mat(0x2b86c0, { roughness: 0.15 }), [-5, 0.03, 0]); scene.add(w); for (let i = 0; i < 26; i++) { const d = sph(0.05, mat(0xdff4ff), [0, 0, 0]); scene.add(d); ups.push(t => { const q = (t * 1.3 + i * 0.077) % 1; d.position.set(-4.3 + Math.cos(i) * q * 0.9, Math.sin(q * Math.PI) * (0.5 + (i % 4) * 0.2), Math.sin(i * 2) * q * 0.7); }); } grow(-5, 0, 0); }
@@ -109,18 +123,80 @@ function build(row, idx, { makeStage }) {
 
   const [yaw, pitch, pad] = VIEW[row.cam];
   const T = row.end - row.start;
+
+  // jadwal aksi tiap karakter
+  const seen = {};
+  for (const a of actors) {
+    const k = a.c.kind, n = (seen[k] = (seen[k] ?? -1) + 1), kind = k === 'H' && row.cast.includes('S') ? 'S' : k;
+    a.n = n; a.seed = a.c.phase * 1.9 + idx * 0.37;
+    a.tl = [[-1, a.a === 'float' || a.a === 'ghost' ? 'idle' : a.a]];
+    for (const [word, who, act] of cueFor(row)) {
+      if (who[0] !== kind || (who.length > 1 && +who[1] !== n)) continue;
+      a.tl.push([wordTime(row, word) + (who.length > 1 ? 0 : (n % 5) * 0.09), act]);
+    }
+    // aksi yang dipicu kata tidak boleh sudah berjalan sejak awal adegan
+    if (a.tl.slice(1).some(x => x[1] === a.tl[0][1])) a.tl[0][1] = 'idle';
+    a.tl.sort((x, y) => x[0] - y[0]);
+    if (a.tl[1] && a.tl[1][1] === 'getup' && a.tl[1][0] < 0.5) a.tl.splice(0, 2, [-0.01, 'getup']);
+  }
+  const SPEED = { walk: 0.42, run: 1.25, hurt: 0.12 };
+  function travel(a, t) {           // jarak yang sudah ditempuh sampai waktu t
+    let d = 0;
+    for (let i = 0; i < a.tl.length; i++) {
+      const [s, act] = a.tl[i], e = i + 1 < a.tl.length ? a.tl[i + 1][0] : T + 1, v = SPEED[act];
+      if (v && a.c.kind !== 'K') d += Math.max(0, Math.min(t, e) - Math.max(0, s)) * v;
+    }
+    return d;
+  }
+  function animate(a, t) {
+    const c = a.c, total = travel(a, T), d = travel(a, t);
+    const ph = a.seed + (d + 0) * (c.kind === 'Z' ? 5.2 : 4.6);
+    let i = 0; while (i + 1 < a.tl.length && a.tl[i + 1][0] <= t) i++;
+    const [since, act] = a.tl[i], prev = i ? a.tl[i - 1][1] : act;
+    const real = (x) => x === 'vanish' || x === 'appear' ? 'idle' : x;
+    let o = sample(c.kind, real(act), t, Math.max(0, t - Math.max(0, since)), a.seed, ph);
+    const fade = act === 'fall' || act === 'getup' ? 0.15 : 0.45;
+    if (i && t - since < fade) o = blend(sample(c.kind, real(prev), t, t - Math.max(0, a.tl[i - 1][0]), a.seed, ph), o, ease((t - since) / fade));
+    let vis = 1, pop = 0;
+    if (act === 'vanish') vis = 1 - ease((t - since) / 0.5);
+    if (act === 'appear') { vis = ease((t - since) / 0.35); pop = (1 - vis) * 0.5; }
+    if (a.tl.length > i + 1 && a.tl[i + 1][1] === 'appear') vis = 0;
+    // penekanan kecil mengikuti awal tiap potongan caption
+    for (const [cs] of CAPTIONS) { const u = t - (cs - row.start); if (u > 0 && u < 0.5 && cs >= row.start && a.n % 3 === 0) { const e = Math.sin(Math.PI * u / 0.5); o.hx += e * 0.09; o.sx += e * 0.03; } }
+    // lirik ke kubu lawan / ke depan
+    const gaze = Math.sin(t * 0.9 + a.seed) > 0.55 ? (a.seed % 2 < 1 ? 1 : -1) : 0;
+    apply(c, o);
+    const blink = Math.max(0, 1 - Math.abs(((t + a.seed * 1.3) % 3.1) - 0.08) / 0.08);
+    c.set(o.open, o.mood, act === 'sleep' ? 1 : blink, gaze);
+    let dx = 0;
+    if (total > 0.01) dx = (a.px > 1 ? -1 : 1) * (d - total / 2);
+    c.root.position.set(a.px + dx, a.up, a.pz - pop);
+    const moving = act === 'walk' || act === 'run';
+    const turn = (x) => a.face + (x === 'walk' && c.kind !== 'K' ? 0.45 * (a.px > 1 ? -1 : 1) : x === 'run' ? 1.05 * (a.px > 1 ? -1 : 1) : 0);
+    c.root.rotation.y = turn(prev) + (turn(act) - turn(prev)) * ease((t - since) / 0.5);
+    if (c.kind === 'M') c.root.scale.setScalar(0.68);
+    if (c.noFloat) c.body.position.y = 0;
+    if (c.locks) {                  // rambut dan gaun mengikuti gerak
+      const fast = act === 'attack' || act === 'laugh' || act === 'cheer' || act === 'angry' ? 2.2 : 1;
+      for (const l of c.locks) { l.g.rotation.z = l.z + Math.sin(t * 2.1 * fast + a.seed + l.k) * 0.07 * fast - o.brz * 0.8; l.g.rotation.x = -o.hx * 0.8 + Math.sin(t * 1.7 * fast + l.k) * 0.05 * fast; }
+      c.back.rotation.z = Math.sin(t * 1.8 * fast + a.seed) * 0.05 * fast; c.back.rotation.x = -o.hx * 0.5;
+      const P = c.gownGeo.attributes.position, B = c.gownBase;
+      for (let k = 0; k < P.count; k++) {
+        const y = B[k * 3 + 1], f = Math.max(0, 1 - y / 1.25), w = f * f;
+        P.setX(k, B[k * 3] + (Math.sin(t * 2.3 * fast + y * 5 + a.seed) * 0.07 - o.brz * 0.9) * w);
+        P.setZ(k, B[k * 3 + 2] + (Math.cos(t * 1.8 * fast + y * 4 + a.seed) * 0.06 - (moving ? 0.22 : 0) - o.brx * 0.3) * w);
+      }
+      P.needsUpdate = true;
+    }
+    if (a.shown !== vis) { a.shown = vis; c.root.visible = vis > 0.02; c.root.traverse(m => { if (m.isMesh) { const base = m.userData.op ?? (m.userData.op = m.material.opacity); m.material.transparent = vis < 0.999 || base < 1; m.material.opacity = base * vis; } }); }
+  }
+  // lebarkan bingkai untuk jarak tempuh
+  for (const a of actors) { const d = travel(a, T) / 2; if (d > 0.01) { grow(a.px - d, 0, a.pz); grow(a.px + d, 1.9, a.pz); } }
+  ctr.copy(box.getCenter(new THREE.Vector3())); size.copy(box.getSize(new THREE.Vector3()));
   return {
     scene, camera,
     update(t) {
-      for (const a of actors) {
-        pose(a.c, a.a, t);
-        let dx = 0;
-        if (a.a === 'walk') dx = (a.px > 1 ? -1 : 1) * (t - T / 2) * 0.12;
-        if (a.a === 'run') dx = (t - T / 2) * 0.32;
-        if (a.c.noFloat) a.c.body.position.y = 0;
-        a.c.root.position.set(a.px + dx, a.up, a.pz);
-        a.c.root.rotation.y = a.face + (a.a === 'walk' ? 0.35 : a.a === 'run' ? 1.0 : 0);
-      }
+      for (const a of actors) animate(a, t);
       for (const u of ups) u(t);
       const k = t / T, dir = idx % 2 ? -1 : 1;
       if (place === 'island') {
