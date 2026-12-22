@@ -4,6 +4,7 @@ import { buildEnv, ship, rng } from './env.js';
 import { sample, apply, blend, ease } from './anim.js';
 import { wordTime, cueFor, HIT, charge } from './words.js';
 import { impactFx, orchard } from './fx.js';
+import { stage } from './stage.js';
 import { DURATION, CAPTIONS, ROWS } from './timing.js';
 export { DURATION, CAPTIONS };
 const big = ROWS.find(r => r.text.startsWith('Tapi... di suatu')).start;
@@ -49,7 +50,7 @@ function build(row, idx, { makeStage }) {
   const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.05, 300);
   const extra = row.extra, get = (k) => (new RegExp(k + '=(.*?)(?= \\w+=|$)').exec(extra) || [])[1];
   const fx = (get('fx') || '').split(',');
-  const actors = [], box = new THREE.Box3(), ups = [];
+  const actors = [], box = new THREE.Box3(), ups = [], props = { bones: [] };
   const grow = (x, y, z) => box.expandByPoint(new THREE.Vector3(x, y, z));
 
   let counts = {};
@@ -76,24 +77,23 @@ function build(row, idx, { makeStage }) {
   }
 
   // properti
-  if (fx.includes('bones')) { const n = place === 'beach' ? 7 : 1; for (let i = 0; i < n; i++) { const s = skeleton(i); s.position.set((i - (n - 1) / 2) * 2.1, 0.02, (i % 2) * -1.4); s.rotation.y = i * 0.9 - 0.2; scene.add(s); } const w = n > 1 ? 7 : 1.3; grow(-w, 0, -1); grow(w, 0.8, 0.8); }
-  if (fx.includes('gown')) { const g = mesh(new THREE.SphereGeometry(0.45, 24, 12), mat(0xf2f4f6), [0.3, 0.05, -0.6], [1.6, 0.18, 0.8]); scene.add(g); grow(1.1, 0.3, -0.6); }
+  if (fx.includes('bones')) { const n = place === 'beach' ? 7 : 1; for (let i = 0; i < n; i++) { const s = skeleton(i); s.position.set((i - (n - 1) / 2) * 2.1, 0.02, (i % 2) * -1.4); s.rotation.y = i * 0.9 - 0.2; scene.add(s); props.bones.push(s); } const w = n > 1 ? 7 : 1.3; grow(-w, 0, -1); grow(w, 0.8, 0.8); }
+  if (fx.includes('gown')) { const g = mesh(new THREE.SphereGeometry(0.45, 24, 12), mat(0xf2f4f6), [0.3, 0.05, -0.6], [1.6, 0.18, 0.8]); scene.add(g); props.gown = g; grow(1.1, 0.3, -0.6); }
   let shake = () => 0;
   const crashing = fx.includes('fallen') && row.text.includes('merobohkan');
   if (fx.includes('fallen')) { const o = orchard(scene, crashing ? charge(row).trees : null); ups.push(o.update); shake = o.shake; if (crashing) { box.makeEmpty(); grow(-3.6, 0, 0.4); grow(3.9, 2.6, -1.1); } }
-  if (fx.includes('lizard')) { const g = new THREE.Group(), m = mat(0x5d6b3a); g.add(capsule(0.17, 0.75, m, [0, 0.22, 0], [1, 1, 1], [0, 0, Math.PI / 2])); g.add(sph(0.17, m, [-0.66, 0.3, 0], [1.4, 0.8, 0.9])); g.add(mesh(new THREE.ConeGeometry(0.13, 1.1, 10), m, [1.05, 0.2, 0], [1, 1, 1], [0, 0, -Math.PI / 2])); for (const x of [-0.3, 0.35]) for (const z of [-0.2, 0.2]) g.add(capsule(0.045, 0.14, m, [x, 0.09, z])); g.position.set(1.75, 0, 0.1); g.rotation.y = 0.1; scene.add(g); ups.push(t => { g.position.x = 1.75 + t * 0.3; for (const a of actors) a.c.root.position.x = a.px + t * 0.3; }); grow(3.6, 0.7, 0.4); }
-  if (fx.includes('peel')) { const g = new THREE.Group(), y = mat(0xf2cf2e); for (let i = 0; i < 3; i++) g.add(capsule(0.035, 0.2, y, [Math.cos(i * 2.1) * 0.08, Math.sin(i * 2.1) * 0.08, 0], [1, 1, 0.4], [0, 0, i * 2.1 - Math.PI / 2])); scene.add(g); const t0 = wordTime(row, 'melempar') + 0.5; ups.push(t => { const k = Math.min(1, Math.max(0, (t - t0) / 0.8)); g.visible = t >= t0 - 0.05; g.position.set(0.8 - 1.7 * k, 1.2 + Math.sin(k * Math.PI) * 0.8 + 0.3 * k, 0.25); g.rotation.z = t * 9; }); }
+  if (fx.includes('lizard')) { const g = new THREE.Group(), m = mat(0x5d6b3a); g.add(capsule(0.17, 0.75, m, [0, 0.22, 0], [1, 1, 1], [0, 0, Math.PI / 2])); g.add(sph(0.17, m, [-0.66, 0.3, 0], [1.4, 0.8, 0.9])); g.add(mesh(new THREE.ConeGeometry(0.13, 1.1, 10), m, [1.05, 0.2, 0], [1, 1, 1], [0, 0, -Math.PI / 2])); for (const x of [-0.3, 0.35]) for (const z of [-0.2, 0.2]) g.add(capsule(0.045, 0.14, m, [x, 0.09, z])); scene.add(g); props.lizard = g; }
+  if (fx.includes('peel')) { const g = new THREE.Group(), y = mat(0xf2cf2e); for (let i = 0; i < 3; i++) g.add(capsule(0.035, 0.2, y, [Math.cos(i * 2.1) * 0.08, Math.sin(i * 2.1) * 0.08, 0], [1, 1, 0.4], [0, 0, i * 2.1 - Math.PI / 2])); scene.add(g); props.peel = g; }
   if (fx.includes('nail')) {
     const g = new THREE.Group(), m = mat(0xb9bec6, { metalness: 1, roughness: 0.3, emissive: 0x333840 });
-    g.add(cyl(0.02, 0.02, 0.34, m, [0, 0.17, 0])); g.add(mesh(new THREE.ConeGeometry(0.02, 0.1, 10), m, [0, -0.05, 0], [1, 1, 1], [Math.PI, 0, 0])); g.add(cyl(0.07, 0.07, 0.025, m, [0, 0.35, 0])); scene.add(g);
+    g.add(cyl(0.02, 0.02, 0.34, m, [0, 0.17, 0])); g.add(mesh(new THREE.ConeGeometry(0.02, 0.1, 10), m, [0, -0.05, 0], [1, 1, 1], [Math.PI, 0, 0])); g.add(cyl(0.07, 0.07, 0.025, m, [0, 0.35, 0])); scene.add(g); props.nail = g;
     const k = actors.find(a => a.c.kind === 'K'); const tn = row.text.includes('memaku') ? wordTime(row, 'memaku') + 0.65 : 1.1; ups.push(t => { const p = Math.min(1, Math.max(0, (t - tn + 0.5) / 0.5)); g.visible = t > tn - 0.55; g.scale.setScalar(1.7); g.position.set(k.px, 2.0 + (1 - p * p) * 0.5, k.pz + 0.05); }); grow(k.px, 2.9, k.pz);
   }
   if (fx.includes('tooth')) { const g = new THREE.Group(), m = mat(0xf3e9c6, { roughness: 0.25, emissive: 0x4a4020 }); g.add(sph(0.22, m, [0, 0, 0], [1.25, 0.72, 0.9])); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(sph(0.09, m, [x * 0.13, 0.13, z * 0.08])); for (const s of [-1, 1]) g.add(mesh(new THREE.ConeGeometry(0.085, 0.5, 14), m, [s * 0.19, -0.31, 0], [1, 1, 1], [Math.PI, 0, s * 0.3])); g.position.set(0, 1.05, 0); g.scale.setScalar(1.25); scene.add(g); ups.push(t => { g.rotation.y = t * 1.6; }); grow(-0.9, 0.3, 0); grow(0.9, 1.7, 0); }
-  if (fx.includes('splash')) { const w = mesh(new THREE.BoxGeometry(5, 0.05, 2.5), mat(0x2b86c0, { roughness: 0.15 }), [-5, 0.03, 0]); scene.add(w); for (let i = 0; i < 26; i++) { const d = sph(0.05, mat(0xdff4ff), [0, 0, 0]); scene.add(d); ups.push(t => { const q = (t * 1.3 + i * 0.077) % 1; d.position.set(-4.3 + Math.cos(i) * q * 0.9, Math.sin(q * Math.PI) * (0.5 + (i % 4) * 0.2), Math.sin(i * 2) * q * 0.7); }); } grow(-5, 0, 0); }
   if (fx.includes('rain')) { const rr = rng(5), P = []; for (let i = 0; i < 700; i++) P.push([(rr() - 0.5) * 22, rr() * 8, (rr() - 0.5) * 12]); const g = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.3, 0.012), new THREE.MeshBasicMaterial({ color: time === 'night' ? 0xbcd6f0 : 0x4f6f94, transparent: true, opacity: 0.75 }), 700), d = new THREE.Object3D(); g.frustumCulled = false; scene.add(g); ups.push(t => { P.forEach(([x, y, z], i) => { d.position.set(x, (y - t * 9 % 8 + 8) % 8, z); d.rotation.z = 0.15; d.updateMatrix(); g.setMatrixAt(i, d.matrix); }); g.instanceMatrix.needsUpdate = true; }); }
   if (fx.includes('sunhot')) scene.add(sph(1.4, new THREE.MeshBasicMaterial({ color: 0xfff0a0, fog: false }), [9, 9, -38]));
   const sh = get('ship');
-  if (sh) { const s = ship(sh === 'wreck'); const far = sh === 'far'; s.position.set(far ? 3 : -0.5, 0, far ? -9 : -2.5); s.scale.setScalar(far ? 0.9 : 1.2); scene.add(s); ups.push(t => { s.position.y = Math.sin(t * 1.7) * 0.08 - (sh === 'wreck' ? 0.15 : 0); }); if (far) { grow(0, 0, -6); grow(5.5, 3, -9); grow(-3, 0, 0); } else { grow(-2.8, 0, -2.5); grow(3, 3.2, -2.5); } }
+  if (sh) { const s = ship(sh === 'wreck'); props.ship = s; const far = sh === 'far'; s.position.set(far ? 3 : -0.5, 0, far ? -9 : -2.5); s.scale.setScalar(far ? 0.9 : 1.2); scene.add(s); ups.push(t => { s.position.y = Math.sin(t * 1.7) * 0.08 - (sh === 'wreck' ? 0.15 : 0); }); if (far) { grow(0, 0, -6); grow(5.5, 3, -9); grow(-3, 0, 0); } else { grow(-2.8, 0, -2.5); grow(3, 3.2, -2.5); } }
 
   if (box.isEmpty()) { const w = place === 'sea' ? 5 : 3.2; grow(-w, 0, -2); grow(w, 2.6, 0); }
   // minimal tinggi/lebar supaya karakter tidak terlalu dekat
@@ -132,6 +132,9 @@ function build(row, idx, { makeStage }) {
     if (a.tl[1] && a.tl[1][1] === 'getup' && a.tl[1][0] < 0.5) a.tl.splice(0, 2, [-0.01, 'getup']);
   }
   if (crashing) { const c = charge(row); for (const a of actors) if (a.c.kind === 'Z') { a.tl = [[-1, 'walk']]; a.charge = c.v; a.px -= 3.4; a.face = 1.25; } }
+  // pementasan khusus adegan ini
+  const camBox = (x0, x1, y0, y1) => { box.makeEmpty(); grow(x0, y0, -0.4); grow(x1, y1, 0.4); for (const a of actors) a.nofit = true; };
+  stage(idx + 1, { scene, actors, row, T, grow, ups, camBox, props });
   // pasangan serang: penyerang mendekat sampai tangannya benar-benar kena
   const foes = { Z: ['K', 'H', 'S'], K: ['Z', 'M', 'H'], H: ['Z'], S: ['K'], M: ['K'] };
   const kindOf = (a) => a.c.kind === 'H' && row.cast.includes('S') ? 'S' : a.c.kind;
@@ -231,10 +234,10 @@ function build(row, idx, { makeStage }) {
       }
       P.needsUpdate = true;
     }
-    if (a.shown !== vis) { a.shown = vis; c.root.visible = vis > 0.02; c.root.traverse(m => { if (m.isMesh) { const base = m.userData.op ?? (m.userData.op = m.material.opacity); m.material.transparent = vis < 0.999 || base < 1; m.material.opacity = base * vis; } }); }
+    if (a.shown !== vis) { a.shown = vis; c.root.visible = vis > 0.02; c.root.traverse(m => { if (m.isMesh) { const base = m.material.userData.op ?? (m.material.userData.op = m.material.opacity); m.material.transparent = vis < 0.999 || base < 1; m.material.opacity = base * vis; } }); }
   }
   // lebarkan bingkai untuk jarak tempuh
-  for (const a of actors) { const d = travel(a, T) / 2; if (d > 0.01) { grow(a.px - d, 0, a.pz); grow(a.px + d, 1.9, a.pz); } }
+  for (const a of actors) { const d = travel(a, T) / 2; if (d > 0.01 && !a.nofit) { grow(a.px - d, 0, a.pz); grow(a.px + d, 1.9, a.pz); } }
   ctr.copy(box.getCenter(new THREE.Vector3())); size.copy(box.getSize(new THREE.Vector3()));
   return {
     scene, camera,

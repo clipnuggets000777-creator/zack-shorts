@@ -58,7 +58,7 @@ banana-day|K3@0,0:sleep|side|label=SIANG: ISTIRAHAT|Menurut cerita rakyat, kunti
 banana-day|Z10@0,0:walk|wide|fx=fallen|Dan sepuluh zombi yang berjalan lurus tanpa melihat jalan... merobohkan seluruh kebun pisang.
 banana-day|K10@0,0:float|wide|fx=fallen icon=no:RUMAH|Siang itu, sepuluh kuntilanak kehilangan rumah.
 banana-day|K3@0,0:angry|med|fx=fallen label=MARAH!|Mereka marah besar.
-forest-night|K3@0,0:attack Z2@-3.4,0|wide|sound=HIHIHI|Malamnya, mereka membalas. Bukan dengan cakar, tapi dengan suara.
+forest-night|K3@0,0|wide|sound=HIHIHI|Malamnya, mereka membalas. Bukan dengan cakar, tapi dengan suara.
 swamp-night|Z3@-2.5,0 K1@4,-3:laugh|wide|sound=hihihi|Satu kuntilanak tertawa dari seberang rawa.
 swamp-night|Z3@0,0:walk|med|q=?|Zombi tidak takut, tapi zombi penasaran pada suara.
 swamp-night|Z4@0,0:sink K1@3.5,-2:laugh|wide||Mereka berjalan lurus ke arahnya, dan masuk ke lumpur sampai pinggang.
@@ -83,12 +83,12 @@ studio-day|K1@0,0:float|front|label=MASIH RAPI|Rambutnya pun masih rapi.
 banana-night|K4@0,0:sleep|wide|q=!|Para kuntilanak mulai sadar. Mereka tidak perlu bertarung.
 cliff-dusk|K3@0,0:sit|wide|label=CUKUP MENUNGGU|Mereka cuma perlu menunggu.
 forest-dusk|Z1@0,0:fall|med|label=TAHUN 10|Tahun kesepuluh. Zombi terakhir di hutan roboh.
-forest-dusk||med|fx=bones|Otot yang menggerakkan kakinya sudah habis.
+forest-dusk|Z1@0,0:lie|med|fx=bones|Otot yang menggerakkan kakinya sudah habis.
 studio-day||front|fx=bones label=TANPA OTOT = DIAM|Tanpa otot, virus sehebat apa pun tidak bisa membuat tulang berjalan.
 arena-night|K10@0,0:laugh|wide|score=0:10:PESTA!|Skor: kuntilanak sepuluh, zombi nol. Pesta!
 island-dusk||aerial|label=SISA 90 TAHUN|Eh, tapi masih ada sembilan puluh tahun.
 cliff-day|K3@0,0:sit|med|q=?|Lalu kuntilanak mau apa?
-banana-day|K2@-1.2,0:attack M1@1.2,0|med|label=TAHUN 20|Tahun kedua puluh. Mereka menakuti monyet.
+banana-day|K1@-1.2,0 M1@1.2,0|med|label=TAHUN 20|Tahun kedua puluh. Mereka menakuti monyet.
 banana-day|K1@-1,0:float M2@1,0|med|fx=peel|Monyetnya melempar kulit pisang.
 arena-night|K6@0,0:laugh|wide|label=TAHUN 30: LOMBA TERTAWA|Tahun ketiga puluh. Mereka mengadakan lomba tertawa.
 forest-night|K1@-1.5,1:laugh K1@3,-7:laugh|wide|q=?|Pemenangnya tidak jelas, karena yang paling keras justru terdengar paling dekat... eh, paling jauh.
@@ -119,7 +119,7 @@ forest-night|Z4@0,0:walk|wide|label=2 → 4|Dua jadi empat.
 beach-dusk|Z10@-2,0:walk H4@5,0:scared|wide|label=1 MINGGU|Dalam seminggu, separuh penumpang sudah berubah. Dan ini zombi baru, ototnya masih segar.
 cliff-night|K3@0,0:float|med|q=!|Kuntilanak panik. Bukan karena takut digigit.
 village-night|K2@-2,0:float H3@2,0:scared|wide|label=KORBAN BERKURANG|Tapi karena korban yang bisa mereka takuti terus berkurang.
-cliff-night|K3@-2,0:attack H3@2,0|wide|label=TIM BARU|Untuk pertama kalinya, mereka membela manusia.
+cliff-night|K3@-2.6,0 Z1@0.1,0:walk H3@2.6,0|wide|label=TIM BARU|Untuk pertama kalinya, mereka membela manusia.
 cliff-night|K2@2.5,-1:laugh Z4@-1.5,0:walk|wide|fx=splash|Mereka tertawa di tebing untuk memancing zombi jatuh ke laut.
 village-night|S1@0,0|med|label=PELAUT TUA|Tapi seorang pelaut tua punya rencana lain.
 studio-night|K1@0,0:float|front|fx=nail label=CERITA RAKYAT: UBUN-UBUN|Menurut cerita rakyat Indonesia, paku yang ditancapkan di ubun-ubun bisa menjinakkan kuntilanak.
@@ -132,16 +132,16 @@ forest-night|K1@.6,0:human Z1@-.6,0:bite|med|q=!|Artinya... dia bisa digigit.
 forest-night|K1@0,0:zk|front|label=ZOMBI KUNTILANAK|Lahirlah makhluk yang belum pernah ada. Zombi kuntilanak!
 forest-night|K1@-.6,0:zk H1@1.4,0:run|med|sound=HIHI... KRAUK|Masih bisa tertawa, tapi sekarang juga bisa menggigit.
 swamp-day|K1@0,0:zk|med|label=BISA MEMBUSUK|Untungnya, dia juga sekarang bisa membusuk.
-swamp-dusk||med|fx=bones,gown|Beberapa tahun kemudian, dia tinggal tulang dan sehelai gaun.
-cliff-day|H6@0,0|wide|label=DI ATAS TEBING|Manusia yang tersisa belajar. Mereka bertahan di atas tebing,
-beach-day||high|fx=bones,sunhot|dan membiarkan cuaca menghabisi semua zombi.
+swamp-dusk|K1@0,0:zk|med|fx=bones,gown|Beberapa tahun kemudian, dia tinggal tulang dan sehelai gaun.
+cliff-day|H6@1.6,0 Z3@-2.2,0:walk|wide|label=DI ATAS TEBING|Manusia yang tersisa belajar. Mereka bertahan di atas tebing,
+beach-day|Z7@0,0:hurt|high|fx=bones,sunhot|dan membiarkan cuaca menghabisi semua zombi.
 island-day||aerial|label=TAHUN 75: BERSIH|Tahun ketujuh puluh lima, pulau kembali bersih.
 beach-day|H5@0,1|wide|ship=far label=TAHUN 80|Tahun kedelapan puluh, mereka diselamatkan.
 village-day|H2@-1,0 S1@1.2,0|med|q=?|Tidak ada yang percaya cerita mereka.
 arena-dusk|Z3@-2.6,0 K3@2.6,0:float|wide|q=?|Jadi... siapa yang menang setelah seratus tahun?
 arena-night|K9@0,0:laugh|wide|label=KUNTILANAK!|Kuntilanak!
 arena-day|K9@0,0:float|wide|score=0:9:TAHUN 100|Sembilan dari sepuluh masih ada.
-forest-day||med|fx=bones label=ZOMBI HABIS|Zombi habis total, karena mereka punya tubuh, dan semua tubuh punya batas waktu.
+forest-day|Z1@0,0:hurt|med|fx=bones label=ZOMBI HABIS|Zombi habis total, karena mereka punya tubuh, dan semua tubuh punya batas waktu.
 beach-dusk|S1@0,1|med|ship=far|Kecuali... penyelamat tadi membawa pulang satu oleh-oleh dari gua garam.
 studio-night||front|fx=tooth label=SEBUAH GIGI|Sebuah gigi.
 arena-dusk|P3@-2,0 K3@2.4,0:float|wide|label=POCONG vs KUNTILANAK?|Sekarang giliranmu. Kalau lawannya sepuluh pocong, siapa yang menang?

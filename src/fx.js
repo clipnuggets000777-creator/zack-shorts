@@ -28,7 +28,7 @@ export function impactFx(scene) {
   };
 }
 
-function bananaTree(seed) {
+export function bananaTree(seed) {
   const trunk = mat(0x93a84e), leaf = mat(0x4f9b3e, { side: THREE.DoubleSide }), core = mat(0xe9e2b0);
   const g = new THREE.Group(), top = new THREE.Group();
   g.add(cyl(0.15, 0.18, 0.5, trunk, [0, 0.25, 0]));
