@@ -93,7 +93,7 @@ const grade = new ShaderPass({
     void main(){ vec4 c = texture2D(tDiffuse, vUv);
       vec2 q = vUv - 0.5; q.x *= 1.7778;
       c.rgb *= 1.0 - uVig * smoothstep(0.45, 1.1, length(q));
-      c.rgb += (h(vUv*1280.0) - 0.5) * 0.018;
+      c.rgb += (h(vUv*1280.0) - 0.5) * 0.007;
       gl_FragColor = c; }`,
 });
 composer.addPass(renderPass);

@@ -115,8 +115,8 @@ function build(row, idx, { makeStage }) {
       for (const a of actors) {
         pose(a.c, a.a, t);
         let dx = 0;
-        if (a.a === 'walk') dx = (a.px > 1 ? -1 : 1) * t * 0.12;
-        if (a.a === 'run') dx = t * 0.45;
+        if (a.a === 'walk') dx = (a.px > 1 ? -1 : 1) * (t - T / 2) * 0.12;
+        if (a.a === 'run') dx = (t - T / 2) * 0.32;
         if (a.c.noFloat) a.c.body.position.y = 0;
         a.c.root.position.set(a.px + dx, a.up, a.pz);
         a.c.root.rotation.y = a.face + (a.a === 'walk' ? 0.35 : a.a === 'run' ? 1.0 : 0);

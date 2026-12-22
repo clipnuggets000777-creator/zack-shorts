@@ -8,7 +8,7 @@ SR = 44100
 name = sys.argv[1] if len(sys.argv) > 1 else 'short'
 src = open('src/timing.js').read()
 DUR = float(re.search(r'DURATION = ([\d.]+)', src).group(1))
-BOUNDS = json.loads(re.search(r'BOUNDS = (\[.*?\])', src).group(1))
+ROWS = json.loads(re.search(r'ROWS = (\[.*\]);\n', src).group(1))
 CAPS = [(float(a), b.replace("\\'", "'"), float(c) if c else None) for a, b, c in re.findall(r"\[([\d.]+), '((?:[^'\\]|\\.)*)'(?:, ([\d.]+))?\]", src)]
 
 # ---------------- subtitles (.srt) ----------------
@@ -141,64 +141,64 @@ def cheer(t0, t1, g=0.2):  # murmur of a very large crowd
     y *= (0.65 + 0.35 * np.sin(2 * np.pi * 3.1 * tt) * np.sin(2 * np.pi * 1.3 * tt + 1)) * np.minimum(1, tt / 0.25) * np.minimum(1, (t1 - t0 - tt) / 0.25)
     put(t0, y / (np.abs(y).max() + 1e-9), g)
 
-# cuts: a short whoosh at every shot change (the "Tapi" dip to black gets a riser and a hit instead)
-TAPI = 12.31
-for b in BOUNDS[1:]:
-    if abs(b - TAPI) > 0.8: whoosh(b - 0.18, 0.32, 0.22)
-T = lambda shot, local: BOUNDS[shot - 1] + local
-E = lambda shot: BOUNDS[shot] if shot < len(BOUNDS) else DUR
-def pop(t, g=0.35):
-    n = int(0.09 * SR); k = np.arange(n) / SR
-    put(t, np.sin(2 * np.pi * (260 + 5200 * k) * k) * env(n, 0.004, 0.025), g)
-def beep(t, f=660, d=0.22, g=0.35):
-    n = int(d * SR); k = np.arange(n) / SR
-    put(t, np.sign(np.sin(2 * np.pi * f * k)) * 0.35 * np.sin(np.pi * np.linspace(0, 1, n)) ** 0.3, g)
-def whistle(a, b, g=0.2, f0=500.0, f1=1900.0):  # cartoon slide whistle
-    n = int((b - a) * SR); u = np.linspace(0, 1, n)
-    ph = 2 * np.pi * np.cumsum((f0 + (f1 - f0) * u) * (1 + 0.025 * np.sin(2 * np.pi * 9 * u * (b - a)))) / SR
-    put(a, np.sin(ph) * np.sin(np.pi * u) ** 0.5 * 0.5, g)
-def air(a, b, g=0.2, f=1100):  # rushing air
-    n = int((b - a) * SR); u = np.linspace(0, 1, n)
-    put(a, lp(noise(n), f) * 2.2 * np.minimum(1, np.minimum(u, 1 - u) * 5) * (0.75 + 0.25 * np.sin(2 * np.pi * 1.7 * u * (b - a))), g)
-def boing(t, g=0.35, f=150.0, d=0.8):  # a huge rubber band
-    n = int(d * SR); k = np.arange(n) / SR
-    ph = 2 * np.pi * np.cumsum(f * (1 + 0.45 * np.sin(2 * np.pi * 11 * k) * np.exp(-k * 3.5))) / SR
-    put(t, (np.sin(ph) + 0.35 * np.sin(2 * ph)) * env(n, 0.004, d * 0.3), g)
-def fireroar(a, b, g=0.2):
-    n = int((b - a) * SR); u = np.linspace(0, 1, n)
-    put(a, lp(noise(n), 520) * 3.5 * np.minimum(1, np.minimum(u * 3, (1 - u) * 6)), g)
-    for t in np.arange(a, b, 0.09): crack(float(t + rng.random() * 0.05), g * 0.25)
+# ---------------- efek suara per adegan (dibaca dari ROWS) ----------------
+def giggle(t, g=0.3, f0=900, n_ha=6, gap=0.13):  # tawa kuntilanak
+    for k in range(n_ha):
+        m = int(0.11 * SR); tt = np.arange(m) / SR; f = f0 * (1 - 0.04 * k) * (1 - 1.4 * tt)
+        y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * tt / 0.11) ** 0.7
+        for dt, a in ((0, 1), (0.21, 0.3), (0.43, 0.15)): put(t + k * gap + dt, y, g * a)
+def groan(t, g=0.3, f0=95, d=1.1):
+    n = int(d * SR); tt = np.arange(n) / SR; f = f0 * (1 + 0.12 * np.sin(2 * np.pi * 3 * tt) - 0.18 * tt / d)
+    ph = 2 * np.pi * np.cumsum(f) / SR; y = lp((ph / np.pi % 2) - 1, 700) * np.sin(np.pi * tt / d); put(t, y / np.abs(y).max(), g)
+big = next(r for r in ROWS if r['text'].startswith('Tapi... di suatu'))
+for i, r in enumerate(ROWS):
+    a, place, cast, extra = r['start'], r['env'], r['cast'], r['extra']
+    d = r['end'] - a
+    if i and abs(a - big['start']) > 0.5: whoosh(a - 0.15, 0.28, 0.14 if i % 3 else 0.2)
+    if 'label=' in extra or 'score=' in extra: pop(a + 0.15, 0.3)
+    if 'score=' in extra: ping(a + 0.5, 0.25)
+    if 'q=' in extra: pop(a + 0.3, 0.25); ping(a + 0.35, 0.18)
+    if 'icon=no:' in extra: buzz_down(a + 0.4, 0.45, 0.16)
+    if 'icon=subscribe' in extra: click(a + 0.8, 0.5); ping(a + 0.85, 0.3)
+    if ':laugh' in cast or 'sound=hihi' in extra.lower() or 'HIHI' in extra:
+        far = 'jauh' in extra
+        giggle(a + 0.25, 0.14 if far else 0.3, 1100 if far else 880)
+        if 'K10' in cast or 'K9' in cast: giggle(a + 0.45, 0.2, 1040); giggle(a + 0.7, 0.18, 760)
+    elif cast.startswith('Z') and i % 4 == 0: groan(a + 0.2, 0.2, 85 + 7 * (i % 3), min(1.2, d))
+    if ':bite' in cast: groan(a + 0.1, 0.25); crack(a + 0.7, 0.3)
+    if ':fall' in cast: thud(a + 0.75, 0.6)
+    if ':attack' in cast: whoosh(a + 0.3, 0.22, 0.3); whoosh(a + 0.8, 0.22, 0.25)
+    if ':awake' in cast: boom(a + 0.1, 0.6); groan(a + 0.3, 0.4)
+    if ':sink' in cast: bubbles(a + 0.2, a + d, 0.18, 6)
+    if ':run' in cast: steps(a, a + d, 0.28, 0.22, 0.22)
+    if 'fx=rain' in extra or ' rain' in extra: air(a, a + d, 0.14, 2600)
+    if 'fx=fallen' in extra and 'Z10' in cast: crack(a + 0.8, 0.5); thud(a + 1.1, 0.7); crack(a + 1.9, 0.4); thud(a + 2.4, 0.6)
+    if 'fx=splash' in extra: splash(a + 0.8, 0.9, 0.5); splash(a + 1.9, 0.9, 0.4)
+    if 'fx=nail' in extra and 'S1' in cast: clang(a + 1.1, 0.5, 900)
+    elif 'fx=nail' in extra: ping(a + 1.1, 0.4)
+    if 'fx=peel' in extra: whistle(a + 0.1, a + 1.1, 0.14); pop(a + 1.15, 0.4)
+    if 'fx=tooth' in extra: boom(a + 0.05, 0.8)
+    if 'fx=bones' in extra: click(a + 0.3, 0.4); click(a + 0.45, 0.3); click(a + 0.62, 0.25)
+    if place.startswith('sea') or place.startswith('beach'): air(a, a + d, 0.04, 700)
+    if 'ship=wreck' in extra: creak(a + 0.3); boom(a + 0.1, 0.5)
+rise(big['start'] - 2.2, big['start'] - 0.2, 0.34); boom(big['start'], 0.8)
+final = next(r for r in ROWS if r['text'] == 'Kuntilanak!')
+rise(final['start'] - 1.8, final['start'] - 0.1, 0.25); boom(final['start'], 0.55)
 
-def squish(a, b, g=0.2):  # thick sambal plopping
-    for t in np.arange(a, b, 0.14): splash(float(t + rng.random() * 0.05), 0.16, g * (0.5 + 0.5 * rng.random()))
-
-boom(T(1, 0.9), 0.55); whoosh(T(1, 0.95), 0.3); pop(T(1, 1.5), 0.35); ping(T(1, 1.55), 0.25)            # 1  hook: cannon
-cheer(T(2, 0.0), E(2), 0.12); pop(T(2, 0.25), 0.3); boom(T(2, 0.75), 0.25); pop(T(2, 1.0), 0.35)        # 2  crowd thinks
-pop(T(3, 0.1), 0.25); crack(T(3, 0.5), 0.3); crack(T(3, 1.0), 0.3); crack(T(3, 1.5), 0.3); crack(T(3, 2.0), 0.3); pop(T(3, 1.0), 0.35)  # 3  all windows
-boom(T(4, 0.4), 0.7); pop(T(4, 0.55), 0.4); whoosh(T(4, 0.45), 0.3)                                    # 4  so loud
-rise(TAPI - 2.0, TAPI - 0.35, 0.34); boom(TAPI - 0.05, 0.72)                                           # 4 + "Tapi"
-boom(T(5, 0.15), 0.4); whoosh(T(5, 0.3), 0.3); pop(T(5, 0.9), 0.35); buzz_down(T(5, 1.0), 0.8, 0.2)    # 5  fades fast
-pop(T(6, 0.9), 0.35); air(T(6, 0.3), T(6, 2.2), 0.08, 900); ping(T(6, 1.9), 0.25)                      # 6  air squeezed
-pop(T(7, 0.2), 0.35); whoosh(T(7, 0.4), 0.25); pop(T(7, 1.2), 0.35); crack(T(7, 3.05), 0.6)            # 7  pressure breaks glass
-ping(T(8, 1.0), 0.25); crack(T(8, 1.6), 0.55); pop(T(8, 2.5), 0.35)                                    # 8  psi
-boom(T(9, 0.2), 0.4); crack(T(9, 0.65), 0.4); crack(T(9, 1.2), 0.35); pop(T(9, 1.0), 0.35); pop(T(9, 2.6), 0.35)  # 9  farther
-pop(T(10, 0.2), 0.3); boom(T(10, 0.7), 0.6); pop(T(10, 3.0), 0.35)                                     # 10 study
-pop(T(11, 0.6), 0.25); pop(T(11, 1.9), 0.4); ping(T(11, 2.2), 0.3); buzz_down(T(11, 1.0), 1.0, 0.18)   # 11 a third
-pop(T(12, 0.15), 0.3); pop(T(12, 2.0), 0.35); pop(T(12, 3.8), 0.35); ping(T(12, 4.0), 0.3)             # 12 30 lb
-pop(T(13, 0.3), 0.3); pop(T(13, 1.7), 0.35); ping(T(13, 1.75), 0.3)                                    # 13 738
-pop(T(14, 0.45), 0.35); click(T(14, 0.5), 0.4); click(T(14, 0.8), 0.4); click(T(14, 1.2), 0.4); click(T(14, 1.6), 0.4)  # 14 53 broke
-boom(T(15, 0.1), 0.4); crack(T(15, 0.5), 0.3); crack(T(15, 0.8), 0.3); crack(T(15, 1.1), 0.3); pop(T(15, 0.9), 0.35)  # 15 facing
-pop(T(16, 0.4), 0.4); ping(T(16, 0.45), 0.3); pop(T(16, 1.2), 0.3)                                     # 16 question
-pop(T(17, 0.1), 0.4); thud(T(17, 0.12), 0.6); pop(T(17, 0.3), 0.3)                                     # 17 no
-boom(T(18, 0.1), 0.5); crack(T(18, 0.5), 0.3); crack(T(18, 0.8), 0.3); pop(T(18, 0.5), 0.35); pop(T(18, 1.5), 0.35)  # 18 near
-pop(T(19, 0.2), 0.3); whoosh(T(19, 0.5), 0.25); pop(T(19, 1.1), 0.35); ping(T(19, 1.15), 0.25)         # 19 how far
-pop(T(20, 0.1), 0.4); crack(T(20, 1.2), 0.3); pop(T(20, 1.65), 0.4); pop(T(20, 2.05), 0.3); click(T(20, 2.45), 0.7); ping(T(20, 2.47), 0.4); pop(T(20, 3.0), 0.3); click(T(20, 3.4), 0.7); ping(T(20, 3.42), 0.35)  # 20 CTA
-
-# ---------------- quiet music: a slow tense pad ----------------
-tt = np.arange(N) / SR
-pad = sum(a * np.sin(2 * np.pi * f * tt + p) for f, a, p in [(55, 1, 0), (82.4, 0.6, 1), (110, 0.5, 2), (130.8, 0.3, 3), (164.8, 0.2, 4)])
-pad *= 0.6 + 0.4 * np.sin(2 * np.pi * 0.11 * tt)
-pad *= np.minimum(1, tt / 3) * np.minimum(1, np.maximum(0, (DUR + 0.5 - tt) / 2))
+# ---------------- musik latar: akor berbeda tiap babak ----------------
+starts = ['Sepuluh zombi', 'Hari pertama', 'Tapi sebelum', 'Tahun kedua.', 'Eh, tapi', 'Tahun keenam puluh tiga', 'Tapi seorang', 'dan membiarkan']
+marks = [next(r['start'] for r in ROWS if r['text'].startswith(k)) for k in starts] + [DUR + 1]
+chords = [(55, 82.4, 110, 130.8), (49, 73.4, 98, 116.5), (65.4, 98, 130.8, 164.8), (43.7, 65.4, 87.3, 103.8),
+          (58.3, 87.3, 116.5, 146.8), (46.2, 69.3, 92.5, 110), (41.2, 61.7, 82.4, 98), (55, 82.4, 110, 138.6)]
+pad = np.zeros(N)
+for k, ch in enumerate(chords):
+    i0, i1 = int(marks[k] * SR), min(N, int((marks[k + 1] + 1.5) * SR)); u = np.arange(i1 - i0) / SR
+    y = sum(a * np.sin(2 * np.pi * f * u + j) for j, (f, a) in enumerate(zip(ch, (1, 0.6, 0.5, 0.3))))
+    y *= 0.65 + 0.35 * np.sin(2 * np.pi * (0.09 + 0.03 * (k % 3)) * u)
+    y *= np.minimum(1, u / 1.5) * np.minimum(1, (len(u) / SR - u) / 1.5)
+    if k in (2, 5, 6):  # denyut pelan untuk babak yang tegang
+        y *= 0.75 + 0.25 * np.exp(-((u % 0.75) / 0.18))
+    pad[i0:i1] += y
 def wr(path, x):
     x = np.clip(x / max(1e-9, np.abs(x).max()) * 0.9, -1, 1)
     with wave.open(path, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype('<i2').tobytes())
