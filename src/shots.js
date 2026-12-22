@@ -1,130 +1,148 @@
 import * as THREE from 'three';
-import { glowSprite, sparks, smoke } from './props.js';
-import { label, noGround, setSky, rng, stars, earth } from './space.js';
-import { cross, ruler, arrow } from './fall.js';
-import { slab, line, puffClouds, tick, balloon } from './whale.js';
-import { droplets } from './cloud.js';
-import { gauge } from './space.js';
-import { crowd } from './crowd.js';
-import { hero, SUPER, FLAIL } from './ketapel.js';
-import { chili, thumb, button, bubble, cursor, thermo } from './sambal.js';
-import { rush } from './kerupuk.js';
-import { rope } from './hippo.js';
-import { house } from './petir.js';
-import { pane, shock, tower, skyline, airdots, tnt } from './kaca.js';
-import { cannon, tank } from './props.js';
-import { bulb } from './hamster.js';
-import { track, posts } from './kura.js';
-import { acacia, car } from './props.js';
-import { building } from './fall.js';
-import { lerp, smooth, easeOut, easeIn, easeInOut, range, V, cam, place, shake } from './anim.js';
-import { DURATION, CAPTIONS, BOUNDS } from './timing.js';
+import { makeActor, pose, skeleton, mesh, sph, cyl, capsule } from './cast.js';
+import { buildEnv, ship, rng } from './env.js';
+import { DURATION, CAPTIONS, ROWS } from './timing.js';
 export { DURATION, CAPTIONS };
-export const FADES = [[11.66, 11.99, 12.16, 12.43]];
+const big = ROWS.find(r => r.text.startsWith('Tapi... di suatu')).start;
+export const FADES = [[big - 0.3, big - 0.05, big + 0.05, big + 0.35]];
 
-// =============== helpers ===============
-const mk = (ctx, sh = 14, sun = [-8, 14, 11], I = 2.1) => ctx.makeStage({ shadowSize: sh, sunDir: sun, sun: I });
-const tagAt = (scene, text, h, color, x, y, z) => { const s = label(text, h, color); s.position.set(x, y, z); scene.add(s); return s; };
-const out = (scene, camera, update) => ({ scene, camera, update });
-const popH = (s, h, p) => { const k = lerp(1.6, 1, p); s.visible = p > 0; s.scale.set(h * 4 * k, h * k, 1); };
-const popO = (o, p, s = 1) => { o.visible = p > 0; o.scale.setScalar(s * lerp(1.7, 1, p)); };
-const add = (scene, o, x, y, z, s = 1) => { o.position.set(x, y, z); o.scale.setScalar(s); scene.add(o); return o; };
-function studio(ctx, c, floor, sh = 14) { const scene = mk(ctx, sh); setSky(scene, c[0], c[1], c[2], floor); scene.add(slab(90, 0.4, 90, floor, [0, -0.21, 0], 0.1, { roughness: 1 })); return scene; }
-const BLUE = [0x1a2c4c, 0x2f4d7c, 0x6a8ab8], WARM = [0x6e2f14, 0xc4702a, 0xffd59a], SKY = [0x1f63c0, 0x62a8ec, 0xd9f0ff], RED = [0x2a0508, 0x7a1612, 0xe0663a];
-const warn = (scene) => { const sign = new THREE.Group(); const tri = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.18, 3), new THREE.MeshStandardMaterial({ color: 0xffc21f, emissive: 0xff9a00, emissiveIntensity: 0.8 })); tri.rotation.x = Math.PI / 2; tri.rotation.y = Math.PI; sign.add(tri); scene.add(sign); const ex = tagAt(scene, '!', 1, '#2a1400', 0, 0, 0); return (y, s) => { sign.visible = ex.visible = s > 0; sign.scale.setScalar(s); sign.position.set(0, y, 0); ex.position.set(0, y - 0.15 * s, 0.6); ex.scale.set(4.6 * s, 1.15 * s, 1); }; };
-
-// put a sprite at a fixed screen spot (ny: -1 bottom .. 1 top), d units in front of the camera
-const pin = (c, sp, ny, d = 16) => { c.updateMatrixWorld(true); sp.position.copy(V(0, ny, 0.5).unproject(c).sub(c.position).normalize().multiplyScalar(d).add(c.position)); };
-
-
-
-// =============== scene helpers ===============
-const day = (ctx, sh = 22) => studio(ctx, SKY, 0x8fcf6a, sh);
-const put = (scene, o, x, y, z, s = 1, ry = 0) => { o.position.set(x, y, z); o.scale.setScalar(s); o.rotation.y = ry; o.userData.y0 = y; scene.add(o); return o; };
-const startLine = (scene, x) => { const l = slab(0.25, 0.03, 5, 0xffffff, [x, 0.07, 0], 0); l.castShadow = false; scene.add(l); return l; };
-const sweat = (scene) => glowSprite(0x8fd8ff, 1);
-
-// =============== kaca helpers ===============
-const NIGHT = [0x0c1630, 0x1b2c52, 0x3c5688];
-const camX = (c, t, T, x0, x1, d, y = 5, ty = 4.5, lz = -3) => { const x = lerp(x0, x1, t / T); place(c, [x, y, d], [x, ty, lz]); };
-function cannonAt(scene, x, z, K) { const c = cannon(); c.scale.setScalar(K); c.position.set(x, 0.2, z); scene.add(c); c.x0 = x; c.mz = [x + 1.05 * K, 0.2 + 0.58 * K, z]; return c; }
-const recoil = (c, t, K) => { c.position.x = c.x0 - (t > 0 && t < 0.6 ? 0.3 * K * Math.sin(Math.PI * t / 0.6) : 0); };
-function fx(scene, x, y, z, k = 1) {
-  const fl = glowSprite(0xffd27a, 3.2 * k); fl.position.set(x, y, z); scene.add(fl);
-  const sp = sparks(80, { speed: 7 * k, spread: 0.7, gravity: -2, life: 0.8, size: 0.12, seed: 4, dir: V(1, 0.1, 0), color: [1, 0.8, 0.35] }); sp.position.set(x, y, z); scene.add(sp);
-  const sm = smoke(12, 5, { size: 0.9 * k, rise: 0.4, spread: 1.0 * k, life: 2.4, drift: V(0.8, 0.3, 0) }); sm.position.set(x, y, z); scene.add(sm);
-  const sh = shock(); sh.position.set(x, y, z + 0.2); scene.add(sh);
-  return { sh, upd(t, speed = 4.0, R = 14) { const on = t > 0; fl.visible = on && t < 0.22; fl.material.opacity = 1 - range(t, 0, 0.22); sp.visible = sm.visible = on; if (on) { sp.update(t); sm.update(t); } const r = speed * Math.max(t, 0); sh.visible = on; sh.set(r, 0.9 * (1 - range(r, R * 0.3, R))); return r; } };
+const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...extra });
+// teks 3D menempel ke kamera (nx, ny = posisi layar -1..1)
+function sprite(text, { color = '#fff', bg = 'rgba(12,18,34,.78)', size = 0.085 } = {}) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), font = "bold 88px 'Cap', sans-serif";
+  x.font = font; const w = Math.ceil(x.measureText(text).width) + 80; c.width = w; c.height = 140;
+  x.font = font; x.fillStyle = bg; x.beginPath(); x.roundRect(0, 0, w, 140, 36); x.fill();
+  x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, 76);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
+  s.renderOrder = 20; s.userData = { ar: w / 140, size }; return s;
 }
-const dist2 = (x, y, px, py) => Math.hypot(x - px, y - py);
-
-// 1 hook
-function s1(ctx) { const scene = day(ctx, 26); const sky = skyline({ x0: -16, x1: 18, z: -18 }); scene.add(sky); const K = 2.2; const cn = cannonAt(scene, -2.6, 0, K); const f = fx(scene, ...cn.mz, 1.2); const tag = tagAt(scene, 'SEMUA KACA?', 1.7, '#ffe27a', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { recoil(cn, t - 0.9, K); f.upd(t - 0.9, 4.2, 16); popH(tag, 1.7, easeOut(range(t, 1.5, 1.75))); camX(c, t, 3.9, -1, 0.5, 27, 5.5, 5, -3); pin(c, tag, 0.84); return { bloom: 0.3 }; }); }
-// 2 many people think one boom breaks the city windows
-function s2(ctx) { const scene = day(ctx, 18); const cr = crowd(60, (i, t, r) => ({ x: (i % 10 - 4.5) * 1.0 + (r[0] - 0.5) * 0.5, y: Math.max(0, Math.sin(t * 8 + r[1] * 6)) * 0.2, z: 2 - Math.floor(i / 10) * 1.05, yaw: (r[2] - 0.5) * 0.7, s: 1.1 }), 22); scene.add(cr);
-  const bb = add(scene, bubble(7.4, 5.2, 0x1d4a8a), 0, 8.2, -4); const cn = cannon(); cn.scale.setScalar(1.2); cn.position.set(-2.4, 6.9, -3.4); scene.add(cn); const sh = shock(); sh.position.set(-1.2, 7.4, -3.3); scene.add(sh); const tag = tagAt(scene, 'SEMUA PECAH?', 1.7, '#ffe27a', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { cr.update(t); const q = easeOut(range(t, 0.2, 0.45)); popO(bb, q); cn.visible = sh.visible = q > 0.5; const r = range(t, 0.7, 2.6) * 3.4; sh.set(r, 0.9 * (1 - r / 3.6)); popH(tag, 1.7, easeOut(range(t, 1.0, 1.25))); place(c, [lerp(1, 0, t / 3.1), 7.0, 28], [lerp(1, 0, t / 3.1), 5.0, -2]); pin(c, tag, 0.72); return { bloom: 0.3 }; }); }
-// 3 imagined: every window in the city cracks
-function s3(ctx) { const scene = studio(ctx, NIGHT, 0x26344e, 26); const sky = skyline({ x0: -16, x1: 18, z: -16 }); scene.add(sky); const tag = tagAt(scene, 'SELURUH KOTA?', 1.7, '#ff9a8a', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { const fr = lerp(-16, 18, range(t, 0.3, 2.3)); sky.set((x) => x < fr); popH(tag, 1.7, easeOut(range(t, 1.0, 1.25))); camX(c, t, 2.6, -3, 3, 30, 7, 6, -6); pin(c, tag, 0.84); return { bloom: 0.3 }; }); }
-// 4 so loud!
-function s4(ctx) { const scene = day(ctx, 22); const K = 2.2; const cn = cannonAt(scene, -3.6, 0, K); const f = fx(scene, ...cn.mz, 1.2); const h = hero(1.5); h.position.set(3.4, 1.35, 1.2); h.rotation.y = -0.4; scene.add(h); const tag = tagAt(scene, 'KERAS SEKALI!', 1.8, '#ffe27a', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { recoil(cn, t - 0.4, K); const r = f.upd(t - 0.4, 6.0, 14); const sc = t > 0.4 ? 1 : 0; h.pose({ rSh: [-2.7, 0, -0.55], lSh: [-2.7, 0, 0.55], rEl: [-0.9, 0, 0], lEl: [-0.9, 0, 0] }); popH(tag, 1.8, easeOut(range(t, 0.55, 0.8))); camX(c, t, 2.5, -1.2, -0.6, 27, 5.5, 4.2, -1); pin(c, tag, 0.84); return { bloom: 0.35 }; }); }
-// 5 Tapi: the shock wave fades fast
-function s5(ctx) { const scene = studio(ctx, NIGHT, 0x26344e, 24); const K = 1.8; const cn = cannonAt(scene, -5.2, 0, K); const f = fx(scene, ...cn.mz, 1.0); const tag = tagAt(scene, 'MELEMAH CEPAT', 1.6, '#ff9a8a', 0, 0, 0); const dn = arrow(0xff5a4a, 1.4); dn.position.set(3.0, 7.2, 0.5); dn.rotation.z = Math.PI; scene.add(dn); const c = cam(46);
-  return out(scene, c, (t) => { recoil(cn, t - 0.15, K); f.upd(t - 0.15, 3.0, 12); const k = easeOut(range(t, 1.0, 1.9)); dn.visible = k > 0.02; dn.set(2.6 * k); popH(tag, 1.6, easeOut(range(t, 0.9, 1.15))); camX(c, t, 3.4, -2, -1, 29, 5.5, 4.4, -1); pin(c, tag, 0.84); return { bloom: 0.3 }; }); }
-// 6 an explosion squeezes the air around it
-function s6(ctx) { const scene = studio(ctx, NIGHT, 0x26344e, 24); const dots = airdots(240, 6.0); dots.position.set(0, 5.0, 0); scene.add(dots); const fl = glowSprite(0xffd27a, 3.0); fl.position.set(0, 5.0, 0.4); scene.add(fl); const tag = tagAt(scene, 'UDARA TERTEKAN', 1.6, '#8fe4ff', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { const Rf = easeOut(range(t, 0.3, 2.2)) * 5.4; dots.update(Rf); fl.material.opacity = 1 - range(t, 0.3, 0.9); fl.visible = t > 0.25 && t < 0.9; popH(tag, 1.6, easeOut(range(t, 0.9, 1.15))); camX(c, t, 2.5, -0.5, 0.5, 31, 5.2, 5, 0); pin(c, tag, 0.84); return { bloom: 0.3 }; }); }
-// 7 the pressure, not the sound, breaks the glass
-function s7(ctx) { const scene = studio(ctx, NIGHT, 0x26344e, 24); const p = pane(3.4, 4.2); p.position.set(0.8, 4.6, 0); p.rotation.y = -0.35; scene.add(p); const as = []; for (let i = 0; i < 3; i++) { const a = arrow(0xff5a4a, 1.2); a.rotation.z = -Math.PI / 2; a.position.set(-5.0, 3.4 + i * 1.2, 0.6); scene.add(a); as.push(a); } const t1 = tagAt(scene, 'TEKANAN', 1.7, '#ff9a8a', 0, 0, 0), t2 = tagAt(scene, 'BUKAN SUARA', 1.6, '#8fe4ff', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { const k = easeOut(range(t, 0.3, 1.0)); as.forEach((a, i) => { a.visible = k > 0.02; a.set(2.4 * k); a.position.x = -4.6 + 0.5 * Math.sin(t * 8 + i) * k; }); p.position.x = 0.8 + 0.06 * Math.sin(t * 40) * range(t, 1.2, 2.9) * (t < 3.05 ? 1 : 0); p.crack(range(t, 2.5, 3.0)); p.shatter(t - 3.05); popH(t1, 1.7, easeOut(range(t, 0.2, 0.45)) * (t < 1.2 ? 1 : 0)); popH(t2, 1.6, easeOut(range(t, 1.2, 1.45))); camX(c, t, 3.7, -1.8, -1.2, 26, 5.2, 4.4, 0); pin(c, t1, 0.84); pin(c, t2, 0.84); return { bloom: 0.3 }; }); }
-// 8 normal window breaks at about 0.5 - 1 psi
-function s8(ctx) { const scene = studio(ctx, NIGHT, 0x26344e, 24); const col = slab(0.9, 7, 0.5, 0x1a2640, [-3.6, 3.5, 0], 0.1); scene.add(col); const fill = slab(0.7, 7, 0.4, 0xff5a4a, [-3.6, 0, 0.1], 0.05); scene.add(fill); const marks = [['0,5 PSI', 0.5], ['1 PSI', 1.0]].map(([tx, v]) => { const l = label(tx, 0.7, '#ffffff'); l.position.set(-0.9, v * 6.4 + 0.3, 0.5); scene.add(l); const tk = slab(1.2, 0.08, 0.2, 0xffffff, [-3.6, v * 6.4 + 0.3, 0.3], 0); scene.add(tk); return l; });
-  const p = pane(3.0, 3.8); p.position.set(3.4, 4.8, 0); scene.add(p); const tag = tagAt(scene, 'PECAH DI ±1 PSI', 1.5, '#ffe27a', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { const v = easeInOut(range(t, 0.6, 2.2)) * 0.8; const h = Math.max(0.01, v * 6.4); fill.scale.y = h / 7; fill.position.y = h / 2 + 0.3 - 0.0; p.crack(range(t, 1.2, 1.55)); p.shatter(t - 1.6); popH(tag, 1.5, easeOut(range(t, 2.5, 2.75))); camX(c, t, 4.5, -0.2, 0.8, 26, 5.2, 4.6, 0); pin(c, tag, 0.84); return { bloom: 0.3 }; }); }
-// 9 farther away, the pressure drops sharply
-function s9(ctx) { const scene = studio(ctx, NIGHT, 0x26344e, 26); const K = 1.8; const cn = cannonAt(scene, -4.6, 0, K); const f = fx(scene, ...cn.mz, 1.0); const xs = [-0.4, 1.9, 4.2, 6.4], hs = [3.0, 1.8, 1.0, 0.55], ps = xs.map(x => { const p = pane(1.4, 1.8); p.position.set(x, 1.1, 0); scene.add(p); return p; }); const bars = xs.map((x, i) => { const b = slab(0.7, hs[i], 0.4, 0xff5a4a, [x, 3.6 + hs[i] / 2, 0], 0.05); scene.add(b); return b; }); const th = slab(8.5, 0.07, 0.1, 0xffffff, [3, 3.6 + 1.4, 0.3], 0); scene.add(th);
-  const t1 = tagAt(scene, 'MAKIN JAUH', 1.6, '#ffe27a', 0, 0, 0), t2 = tagAt(scene, 'TURUN DRASTIS', 1.6, '#ff9a8a', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { recoil(cn, t - 0.2, K); const r = f.upd(t - 0.2, 4.4, 13); ps.forEach((p, i) => { const d = xs[i] - cn.mz[0]; p.shatter(i < 2 && r > d ? t - 0.2 - d / 4.4 : 0); }); bars.forEach((b, i) => { const k = easeOut(range(t, 0.5 + i * 0.35, 0.9 + i * 0.35)); b.scale.y = Math.max(0.001, k); b.position.y = 3.6 + hs[i] * k / 2; }); popH(t1, 1.6, easeOut(range(t, 1.0, 1.25)) * (t < 2.6 ? 1 : 0)); popH(t2, 1.6, easeOut(range(t, 2.6, 2.85))); camX(c, t, 4.3, 0, 0.5, 33, 5.5, 3.4, 0); pin(c, t1, 0.84); pin(c, t2, 0.84); return { bloom: 0.3 }; }); }
-// 10 a study of explosions on the ground
-function s10(ctx) { const scene = day(ctx, 22); const tn = add(scene, tnt(1), -5.2, 0.1, 0, 1.0); const g = glowSprite(0xffa040, 5); g.position.set(-5.2, 1.6, 0.8); scene.add(g); const sp = sparks(90, { speed: 6, spread: 1.2, gravity: -5, life: 1.0, size: 0.14, seed: 6, dir: V(0.3, 1, 0), color: [1, 0.8, 0.35] }); sp.position.set(-5.2, 1.4, 0); scene.add(sp); const posts = [[-1.2, 'D'], [3.0, '2D']].map(([x, tx]) => { const p = slab(0.18, 4.2, 0.18, 0xffffff, [x, 2.1, -0.5], 0); scene.add(p); const l = label(tx, 1.0, '#ffe27a'); l.position.set(x, 4.9, -0.5); scene.add(l); return l; });
-  const sc = slab(3.0, 0.04, 2.2, 0x2a2a2a, [-5.2, 0.05, 0.3], 0.05); sc.visible = false; scene.add(sc); const sm = smoke(16, 5, { size: 1.9, rise: 0.8, spread: 1.8, life: 6.0, drift: V(0.3, 0.4, 0), opacity: 0.75 }); sm.position.set(-5.2, 1.0, 0.3); scene.add(sm); const bar = slab(8.2, 0.1, 0.1, 0xffffff, [-1.1, 0.3, 1.2], 0); scene.add(bar); const t1 = tagAt(scene, 'STUDI LEDAKAN', 1.5, '#ffe27a', 0, 0, 0), t2 = tagAt(scene, 'JARAK 2 KALI LIPAT', 1.3, '#8fe4ff', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { const s = t - 0.7; g.visible = s > 0 && s < 0.4; g.material.opacity = 1 - range(s, 0, 0.4); sp.visible = s > 0; if (s > 0) { sp.update(s); sm.update(s); } else sm.update(-1); tn.visible = s < 0.1; sc.visible = s > 0.1; posts.forEach((l, i) => { l.visible = t > 0.4 + i * 0.5; }); bar.scale.x = Math.max(0.01, easeOut(range(t, 0.5, 1.4))); popH(t1, 1.5, easeOut(range(t, 0.2, 0.45)) * (t < 2.8 ? 1 : 0)); popH(t2, 1.3, easeOut(range(t, 3.0, 3.25))); camX(c, t, 4.5, -1.5, -0.5, 34, 6, 2.6, 0); pin(c, t1, 0.84); pin(c, t2, 0.84); return { bloom: 0.3 }; }); }
-// 11 pressure left: about a third
-function s11(ctx) { const scene = studio(ctx, NIGHT, 0x26344e, 24); const b1 = slab(1.8, 6, 0.8, 0xff5a4a, [-2.6, 3.3, 0], 0.08); const b2 = slab(1.8, 6, 0.8, 0xffa040, [2.6, 3.3, 0], 0.08); scene.add(b1, b2); const l1 = tagAt(scene, '100%', 1.3, '#ffffff', -2.6, 7.0, 0.6), l2 = tagAt(scene, '33%', 1.3, '#ffffff', 2.6, 3.4, 0.6); const tag = tagAt(scene, 'SEPERTIGA!', 1.8, '#7dffa0', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { const k = easeInOut(range(t, 0.6, 2.2)); const h = lerp(6, 2, k); b2.scale.y = h / 6; b2.position.y = 0.3 + h / 2; l2.position.y = 0.3 + h + 0.9; popH(tag, 1.8, easeOut(range(t, 1.9, 2.15))); camX(c, t, 3.2, -0.5, 0.5, 24, 5.2, 4.2, 0); pin(c, tag, 0.84); return { bloom: 0.3 }; }); }
-// 12 real example: about 30 lb (14 kg) of TNT
-function s12(ctx) { const scene = studio(ctx, RED, 0x6a3428); const tn = add(scene, tnt(1.6), 0, 3.6, 0, 1.6); const pad = slab(5, 0.6, 3, 0x5a3b22, [0, 3.0, 0], 0.1); scene.add(pad); const t0 = tagAt(scene, 'CONTOH NYATA', 1.4, '#ffe27a', 0, 0, 0), t1 = tagAt(scene, '30 PON TNT', 1.7, '#ffe27a', 0, 0, 0), t2 = tagAt(scene, '± 14 KG', 1.8, '#7dffa0', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { tn.rotation.y = 0.5 * Math.sin(t * 0.8); popH(t0, 1.4, easeOut(range(t, 0.15, 0.4)) * (t < 1.7 ? 1 : 0)); popH(t1, 1.7, easeOut(range(t, 1.9, 2.15)) * (t < 3.7 ? 1 : 0)); popH(t2, 1.8, easeOut(range(t, 3.8, 4.05))); place(c, [lerp(1.0, 0, t / 5.0), 5.4, 23], [lerp(1.0, 0, t / 5.0), 4.2, 0]); pin(c, t0, 0.84); pin(c, t1, 0.84); pin(c, t2, 0.84); return { bloom: 0.35 }; }); }
-// 13 near an apartment block with 738 windows
-function s13(ctx) { const scene = day(ctx, 40); const tw = tower(18, 10, { cw: 1.15, ch: 1.5, color: 0xd9a577, seed: 11 }); tw.position.set(0, 0, 0); scene.add(tw); const t0 = tagAt(scene, 'APARTEMEN', 1.4, '#ffe27a', 0, 0, 0), t1 = tagAt(scene, '738 JENDELA', 1.7, '#7dffa0', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { popH(t0, 1.4, easeOut(range(t, 0.3, 0.55)) * (t < 1.6 ? 1 : 0)); popH(t1, 1.7, easeOut(range(t, 1.7, 1.95))); place(c, [lerp(-1.5, 1.5, t / 3.8), 9.5, 54], [lerp(-1.5, 1.5, t / 3.8), 8.2, 0]); pin(c, t0, 0.88, 16); pin(c, t1, 0.88, 16); return { bloom: 0.2 }; }); }
-// 14 only 53 broke
-function s14(ctx) { const scene = day(ctx, 40); const tw = tower(18, 10, { cw: 1.15, ch: 1.5, color: 0xd9a577, seed: 11 }); scene.add(tw); const rr = rng(21); const order = tw.pos.map((p, i) => [rr() + (p[0] > 0 ? 0.6 : 0), i]).sort((a, b) => a[0] - b[0]).map(a => a[1]); const rank = []; order.forEach((idx, k) => { rank[idx] = k; }); const tag = tagAt(scene, '53 DARI 738', 1.7, '#ff9a8a', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { const nb = Math.floor(easeOut(range(t, 0.4, 1.7)) * 13); tw.set((i) => rank[i] < nb); popH(tag, 1.7, easeOut(range(t, 0.45, 0.7))); place(c, [lerp(-1.5, 1.5, t / 2.1), 9.5, 54], [lerp(-1.5, 1.5, t / 2.1), 8.2, 0]); pin(c, tag, 0.88, 16); return { bloom: 0.2 }; }); }
-// 15 most were the windows facing the blast
-function s15(ctx) { const scene = day(ctx, 40); const A = tower(8, 9, { cw: 1.15, ch: 1.5, color: 0xd9a577, seed: 4 }), B = tower(8, 9, { cw: 1.15, ch: 1.5, color: 0xcf9a70, seed: 5 }); A.rotation.y = -0.75; B.rotation.y = 0.75; A.position.set(-3.4, 0, 0); B.position.set(3.4, 0, 0); scene.add(A, B); const rr = rng(8); const fl = glowSprite(0xffa040, 9); fl.position.set(-14, 4, 3); scene.add(fl); const sh = shock(); sh.position.set(-14, 4, 3); scene.add(sh); const tag = tagAt(scene, 'MENGHADAP LEDAKAN', 1.4, '#ffe27a', 0, 0, 0); const c = cam(46); const ra = A.pos.map(() => rr()), rb = B.pos.map(() => rr());
-  return out(scene, c, (t) => { const k = range(t, 0.3, 1.6); A.set((i) => ra[i] < 0.85 * k); B.set((i) => rb[i] < 0.05 * k); const r = easeOut(range(t, 0.1, 1.5)) * 12; sh.set(r, 0.9 * (1 - r / 13)); fl.material.opacity = 1 - range(t, 0.1, 0.9); popH(tag, 1.4, easeOut(range(t, 0.9, 1.15))); place(c, [lerp(-1, 1, t / 2.9), 10.5, 40], [lerp(-1, 1, t / 2.9), 7.0, 0]); pin(c, tag, 0.86, 16); return { bloom: 0.3 }; }); }
-// 16 so, can it break every window in the city?
-function s16(ctx) { const scene = day(ctx, 26); const sky = skyline({ x0: -16, x1: 18, z: -12 }); scene.add(sky); const K = 2.4; const cn = cannonAt(scene, -3.4, 0, K); const q = tagAt(scene, '?', 5.0, '#ffd23c', 3.0, 10.5, 0); const tag = tagAt(scene, 'SEMUA KACA DI KOTA?', 1.4, '#ffe27a', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { const p = easeOut(range(t, 0.4, 0.7)); q.scale.set(5.0 * 4 * lerp(1.6, 1, p), 5.0 * lerp(1.6, 1, p), 1); q.visible = p > 0; popH(tag, 1.4, easeOut(range(t, 1.2, 1.45))); camX(c, t, 4.5, -1.5, -0.5, 27, 5.8, 5, -3); pin(c, tag, 0.84); return { bloom: 0.3 }; }); }
-// 17 no, not all of them
-function s17(ctx) { const scene = day(ctx, 26); const sky = skyline({ x0: -16, x1: 18, z: -12 }); scene.add(sky); const K = 2.4; const cn = cannonAt(scene, -3.4, 0, K); const x = cross(9); x.position.set(1.0, 6.0, 4); x.visible = false; scene.add(x); const tag = tagAt(scene, 'TIDAK SEMUANYA!', 1.7, '#ff9a8a', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { const q = easeOut(range(t, 0.1, 0.4)); x.visible = q > 0; x.scale.setScalar(lerp(1.8, 1, q)); popH(tag, 1.7, easeOut(range(t, 0.3, 0.55))); camX(c, t, 1.7, -1.1, -0.7, 27, 5.8, 5, -3); pin(c, tag, 0.84); return { bloom: 0.3 }; }); }
-// 18 only the near windows, facing the boom
-function s18(ctx) { const scene = day(ctx, 28); const sky = skyline({ x0: -16, x1: 18, z: -12 }); scene.add(sky); const K = 2.4; const cn = cannonAt(scene, -3.4, 0, K); const f = fx(scene, ...cn.mz, 1.2); const t1 = tagAt(scene, 'YANG DEKAT', 1.7, '#ffe27a', 0, 0, 0), t2 = tagAt(scene, 'MENGHADAP DENTUMAN', 1.3, '#8fe4ff', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { recoil(cn, t - 0.1, K); const r = f.upd(t - 0.1, 4.6, 16); sky.set((x, y) => { const d = dist2(x, y, cn.mz[0], cn.mz[1]); return d < Math.min(r, 8.5); }); popH(t1, 1.7, easeOut(range(t, 0.5, 0.75)) * (t < 1.5 ? 1 : 0)); popH(t2, 1.3, easeOut(range(t, 1.5, 1.75))); camX(c, t, 3.0, -1.5, -0.5, 27, 5.8, 5, -3); pin(c, t1, 0.84); pin(c, t2, 0.84); return { bloom: 0.3 }; }); }
-// 19 how far is your own window safe?
-function s19(ctx) { const scene = day(ctx, 24); const h = house(1.5); h.position.set(3.2, 0, -1); scene.add(h); h.lights(1); const cn = cannonAt(scene, -6.4, 0, 1.4); const bar = slab(9.6, 0.1, 0.1, 0xffffff, [-0.2, 0.3, 2.0], 0); scene.add(bar); const bb = add(scene, bubble(3.0, 2.6), 1.0, 7.6, 1); const q = label('? M', 1.4, '#2a1008'); q.position.set(1.0, 7.6, 1.7); scene.add(q); const t1 = tagAt(scene, 'MENURUTMU?', 1.5, '#ffe27a', 0, 0, 0), t2 = tagAt(scene, 'AMAN SEJAUH?', 1.5, '#7dffa0', 0, 0, 0); const c = cam(46);
-  return out(scene, c, (t) => { bar.scale.x = Math.max(0.01, easeOut(range(t, 0.4, 1.6))); const k = easeOut(range(t, 1.1, 1.4)); popO(bb, k); q.visible = k > 0; popH(t1, 1.5, easeOut(range(t, 0.2, 0.45)) * (t < 1.0 ? 1 : 0)); popH(t2, 1.5, easeOut(range(t, 1.1, 1.35))); camX(c, t, 4.0, -0.4, 0.4, 35, 6.5, 3.6, 0); pin(c, t1, 0.84); pin(c, t2, 0.84); return { bloom: 0.3 }; }); }
-// 20 CTA
-function s20(ctx) {
-  const scene = studio(ctx, [0x14103a, 0x3a2a8a, 0xb060c0], 0x2a2250); const th = add(scene, thumb(1), 0, 8.0, 0, 1.4); const sb = add(scene, button('SUBSCRIBE', 0xe81c1c, 6, 1.5), 0, 5.4, 0); const fw = add(scene, button('+ FOLLOW', 0x1f8fff, 4.6, 1.3), 0, 3.4, 0); const cm = add(scene, bubble(5.6, 1.5, 0xffffff), 0, 1.4, 0); const ct = label('KOMEN', 1.1, '#2a1008'); ct.position.set(0, 1.4, 0.5); scene.add(ct);
-  const cur = add(scene, cursor(1), 3.5, 2, 1.5); const sp = sparks(150, { speed: 8, spread: 3, gravity: -4, life: 1.2, size: 0.2, seed: 18, dir: V(0, 0.4, 1), color: [1, 0.85, 0.35] }); sp.position.set(0, 6, 0.5); scene.add(sp); const dec = pane(1.6, 2.0); dec.position.set(-3.4, 4.6, 0); scene.add(dec); const c = cam(46);
-  return out(scene, c, (t) => { dec.rotation.y = Math.sin(t * 1.5) * 0.5; dec.crack(range(t, 0.6, 1.0)); dec.shatter(t - 1.2); popO(th, easeOut(range(t, 1.65, 1.9)), 1.4 * (1 + 0.05 * Math.sin(t * 9))); popO(sb, easeOut(range(t, 2.05, 2.3)), 1 - 0.1 * Math.sin(Math.PI * range(t, 2.45, 2.7))); popO(fw, easeOut(range(t, 3.0, 3.25)), 1 - 0.1 * Math.sin(Math.PI * range(t, 3.4, 3.65))); const q = easeOut(range(t, 0.1, 0.35)); popO(cm, q); ct.visible = q > 0; const m = easeInOut(range(t, 2.05, 2.4)), n = easeInOut(range(t, 3.0, 3.4)); cur.position.set(lerp(lerp(4, 1.6, m), 1.3, n), lerp(lerp(1.5, 5.3, m), 3.3, n), 1.2); sp.update(t - 2.05); place(c, [lerp(1.5, 0, t / 4.6), 5.3, 22], [lerp(1.5, 0, t / 4.6), 4.6, 0]); return { bloom: 0.4 }; });
+function pin(camera, s, nx, ny, k) {
+  const d = 2, hh = Math.tan(camera.fov * Math.PI / 360) * d, hw = hh * 16 / 9;
+  const maxW = 0.92 * 2 * hw; let h = s.userData.size * 2 * hh; if (h * s.userData.ar > maxW) h = maxW / s.userData.ar;
+  s.position.set(nx * hw, ny * hh, -d).applyMatrix4(camera.matrixWorld); s.scale.set(h * s.userData.ar * k, h * k, 1);
 }
 
-const BUILD = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20];
-export const SHOTS = BUILD.map((build, i) => ({ start: BOUNDS[i], end: i + 1 < BOUNDS.length ? BOUNDS[i + 1] : DURATION + 1, build }));
+// susun kelompok karakter di sekitar (x, z)
+function formation(n, x, z) {
+  if (n === 1) return [[x, z]];
+  const perRow = n <= 4 ? n : Math.ceil(n / 2), out = [];
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / perRow), col = i % perRow, cnt = Math.min(perRow, n - row * perRow);
+    out.push([x + (col - (cnt - 1) / 2) * (n >= 8 ? 0.82 : 0.95) + row * 0.35, z - row * 1.15 + (col % 2) * 0.12]);
+  }
+  return out;
+}
+
+const VIEW = { // yaw, pitch, ruang tambahan
+  wide: [0.0, 0.13, 1.14], med: [0.32, 0.08, 1.12], front: [0.0, 0.05, 1.18], low: [-0.28, -0.03, 1.18],
+  high: [0.2, 0.55, 1.15], side: [0.62, 0.11, 1.1], pan: [0, 0.12, 1.0], aerial: [0.35, 0.55, 1], aerial2: [-0.7, 0.8, 1],
+};
+
+function build(row, idx, { makeStage }) {
+  const [place, time] = row.env.split('-');
+  const scene = makeStage({ shadowSize: place === 'island' ? 16 : 9, sunDir: [-4, 8, 6] });
+  buildEnv(scene, place, time, idx);
+  const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.05, 300);
+  const extra = row.extra, get = (k) => (new RegExp(k + '=(.*?)(?= \\w+=|$)').exec(extra) || [])[1];
+  const fx = (get('fx') || '').split(',');
+  const actors = [], box = new THREE.Box3(), ups = [];
+  const grow = (x, y, z) => box.expandByPoint(new THREE.Vector3(x, y, z));
+
+  let counts = {};
+  for (const tok of row.cast.split(' ').filter(Boolean)) {
+    const [, type, n, x, z, rest] = /^([ZKHSPM])(\d+)@(-?[\d.]+),(-?[\d.]+)(.*)$/.exec(tok);
+    const [, act = 'idle', arg] = rest.split(':');
+    const num = type === 'Z' && arg && !arg.startsWith('y') ? Number(arg) : null;
+    const up = arg && arg.startsWith('y') ? Number(arg.slice(1)) : 0;
+    formation(Number(n), Number(x), Number(z)).forEach(([px, pz]) => {
+      const i = (counts[type] = (counts[type] ?? -1) + 1);
+      const c = makeActor(type, i, num); scene.add(c.root);
+      let a = act;
+      if (a === 'human') { c.gown.emissiveIntensity = 0.1; c.skin.color.set(0xd8a580); c.skin.emissive.set(0); a = 'idle'; c.noFloat = true; }
+      if (a === 'zk') { c.skin.color.set(0x8fae86); c.skin.emissive.set(0x1c2a10); a = 'attack'; }
+      if (a === 'ghost') c.root.traverse(o => { if (o.isMesh && o.material.transparent !== true) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.55; } });
+      // saling berhadapan bila ada dua kubu
+      const face = Math.abs(px) < 0.2 ? 0 : -Math.sign(px) * (row.cast.split(' ').length > 1 ? 0.75 : 0.12);
+      actors.push({ c, a, px, pz, up, face });
+      const h = c.kind === 'M' ? 1.35 : c.kind === 'K' ? 2.05 : c.kind === 'P' ? 2.2 : 1.9;
+      const low = a === 'lie' || a === 'fall', wide = low ? 1.1 : 0.45;
+      grow(px - wide, up, pz - 0.3); grow(px + wide, up + (a === 'lie' ? 0.8 : a === 'sink' || a === 'sit' || a === 'awake' ? h * 0.75 : h), pz + 0.3);
+    });
+  }
+
+  // properti
+  if (fx.includes('bones')) { const n = place === 'beach' ? 7 : 1; for (let i = 0; i < n; i++) { const s = skeleton(i); s.position.set((i - (n - 1) / 2) * 2.1, 0.02, (i % 2) * -1.4); s.rotation.y = i * 0.9 - 0.2; scene.add(s); } const w = n > 1 ? 7 : 1.3; grow(-w, 0, -1); grow(w, 0.8, 0.8); }
+  if (fx.includes('gown')) { const g = mesh(new THREE.SphereGeometry(0.45, 24, 12), mat(0xf2f4f6), [0.3, 0.05, -0.6], [1.6, 0.18, 0.8]); scene.add(g); grow(1.1, 0.3, -0.6); }
+  if (fx.includes('fallen')) for (let i = 0; i < 9; i++) { const g = new THREE.Group(); g.add(cyl(0.11, 0.14, 2, mat(0x8a9a52), [0, 0, 0], [1, 1, 1], [0, 0, Math.PI / 2])); g.add(sph(0.6, mat(0x4f9b3e), [1.3, 0.02, 0], [1.3, 0.1, 0.5])); g.position.set((i - 4) * 1.6, 0.14, -2 - (i % 3) * 0.7); g.rotation.y = i * 1.3; scene.add(g); }
+  if (fx.includes('lizard')) { const g = new THREE.Group(), m = mat(0x5d6b3a); g.add(capsule(0.17, 0.75, m, [0, 0.22, 0], [1, 1, 1], [0, 0, Math.PI / 2])); g.add(sph(0.17, m, [-0.66, 0.3, 0], [1.4, 0.8, 0.9])); g.add(mesh(new THREE.ConeGeometry(0.13, 1.1, 10), m, [1.05, 0.2, 0], [1, 1, 1], [0, 0, -Math.PI / 2])); for (const x of [-0.3, 0.35]) for (const z of [-0.2, 0.2]) g.add(capsule(0.045, 0.14, m, [x, 0.09, z])); g.position.set(1.75, 0, 0.1); g.rotation.y = 0.1; scene.add(g); ups.push(t => { g.position.x = 1.75 + t * 0.12; }); grow(3.6, 0.7, 0.4); }
+  if (fx.includes('peel')) { const g = new THREE.Group(), y = mat(0xf2cf2e); for (let i = 0; i < 3; i++) g.add(capsule(0.035, 0.2, y, [Math.cos(i * 2.1) * 0.08, Math.sin(i * 2.1) * 0.08, 0], [1, 1, 0.4], [0, 0, i * 2.1 - Math.PI / 2])); scene.add(g); ups.push(t => { const k = Math.min(1, (t % 1.6) / 1.0); g.position.set(0.8 - 1.7 * k, 1.2 + Math.sin(k * Math.PI) * 0.8 + 0.3 * k, 0.25); g.rotation.z = t * 9; }); }
+  if (fx.includes('nail')) {
+    const g = new THREE.Group(), m = mat(0xb9bec6, { metalness: 1, roughness: 0.3, emissive: 0x333840 });
+    g.add(cyl(0.02, 0.02, 0.34, m, [0, 0.17, 0])); g.add(mesh(new THREE.ConeGeometry(0.02, 0.1, 10), m, [0, -0.05, 0], [1, 1, 1], [Math.PI, 0, 0])); g.add(cyl(0.07, 0.07, 0.025, m, [0, 0.35, 0])); scene.add(g);
+    const k = actors.find(a => a.c.kind === 'K'); ups.push(t => { const p = Math.min(1, t / 1.1); g.scale.setScalar(1.7); g.position.set(k.px, 2.0 + (1 - p * p) * 0.5, k.pz + 0.05); }); grow(k.px, 2.9, k.pz);
+  }
+  if (fx.includes('tooth')) { const g = new THREE.Group(), m = mat(0xf3e9c6, { roughness: 0.25, emissive: 0x4a4020 }); g.add(sph(0.22, m, [0, 0, 0], [1.25, 0.72, 0.9])); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(sph(0.09, m, [x * 0.13, 0.13, z * 0.08])); for (const s of [-1, 1]) g.add(mesh(new THREE.ConeGeometry(0.085, 0.5, 14), m, [s * 0.19, -0.31, 0], [1, 1, 1], [Math.PI, 0, s * 0.3])); g.position.set(0, 1.05, 0); g.scale.setScalar(1.25); scene.add(g); ups.push(t => { g.rotation.y = t * 1.6; }); grow(-0.9, 0.3, 0); grow(0.9, 1.7, 0); }
+  if (fx.includes('splash')) { const w = mesh(new THREE.BoxGeometry(5, 0.05, 2.5), mat(0x2b86c0, { roughness: 0.15 }), [-5, 0.03, 0]); scene.add(w); for (let i = 0; i < 26; i++) { const d = sph(0.05, mat(0xdff4ff), [0, 0, 0]); scene.add(d); ups.push(t => { const q = (t * 1.3 + i * 0.077) % 1; d.position.set(-4.3 + Math.cos(i) * q * 0.9, Math.sin(q * Math.PI) * (0.5 + (i % 4) * 0.2), Math.sin(i * 2) * q * 0.7); }); } grow(-5, 0, 0); }
+  if (fx.includes('rain')) { const rr = rng(5), P = []; for (let i = 0; i < 700; i++) P.push([(rr() - 0.5) * 22, rr() * 8, (rr() - 0.5) * 12]); const g = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.3, 0.012), new THREE.MeshBasicMaterial({ color: time === 'night' ? 0xbcd6f0 : 0x4f6f94, transparent: true, opacity: 0.75 }), 700), d = new THREE.Object3D(); g.frustumCulled = false; scene.add(g); ups.push(t => { P.forEach(([x, y, z], i) => { d.position.set(x, (y - t * 9 % 8 + 8) % 8, z); d.rotation.z = 0.15; d.updateMatrix(); g.setMatrixAt(i, d.matrix); }); g.instanceMatrix.needsUpdate = true; }); }
+  if (fx.includes('sunhot')) scene.add(sph(1.4, new THREE.MeshBasicMaterial({ color: 0xfff0a0, fog: false }), [9, 9, -38]));
+  const sh = get('ship');
+  if (sh) { const s = ship(sh === 'wreck'); const far = sh === 'far'; s.position.set(far ? 3 : -0.5, 0, far ? -9 : -2.5); s.scale.setScalar(far ? 0.9 : 1.2); scene.add(s); ups.push(t => { s.position.y = Math.sin(t * 1.7) * 0.08 - (sh === 'wreck' ? 0.15 : 0); }); if (far) { grow(0, 0, -6); grow(5.5, 3, -9); grow(-3, 0, 0); } else { grow(-2.8, 0, -2.5); grow(3, 3.2, -2.5); } }
+
+  if (box.isEmpty()) { const w = place === 'sea' ? 5 : 3.2; grow(-w, 0, -2); grow(w, 2.6, 0); }
+  // minimal tinggi/lebar supaya karakter tidak terlalu dekat
+  const ctr = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+
+  // overlay
+  const ov = [];
+  const addOv = (s, x, y, delay = 0.15) => { scene.add(s); ov.push({ s, x, y, delay }); };
+  const label = get('label'), score = get('score'), q = get('q'), icon = get('icon'), sound = get('sound');
+  if (label) addOv(sprite(label), 0, 0.82);
+  if (score) { const [a, b, ...n] = score.split(':'); addOv(sprite('Zombi ' + a, { bg: 'rgba(46,110,52,.92)' }), -0.7, 0.62); addOv(sprite('Kunti ' + b, { bg: 'rgba(96,52,150,.92)' }), 0.7, 0.62, 0.3); addOv(sprite(n.join(':'), { color: '#ffd23f' }), 0, 0.82, 0.5); }
+  if (q) addOv(sprite(q, { color: '#ffd23f', bg: 'rgba(0,0,0,0)', size: 0.22 }), 0.55, 0.55, 0.3);
+  if (sound) addOv(sprite(sound, { color: '#ff8b8b', bg: 'rgba(30,0,10,.55)' }), 0.45, 0.6, 0.35);
+  if (icon) {
+    if (icon.startsWith('no:')) addOv(sprite('✕  ' + icon.slice(3), { bg: 'rgba(190,32,32,.92)' }), 0, label ? 0.6 : 0.8, 0.4);
+    else if (icon === 'subscribe') addOv(sprite('SUBSCRIBE ▶', { bg: 'rgba(215,30,30,.95)' }), 0, label ? 0.6 : 0.8, 0.8);
+    else addOv(sprite(icon === 'flower' ? '✿ WANGI KAMBOJA' : '☠ BAU BUSUK', { color: icon === 'flower' ? '#fff3b0' : '#c8f08a' }), 0, 0.8);
+  }
+
+  const [yaw, pitch, pad] = VIEW[row.cam];
+  const T = row.end - row.start;
+  return {
+    scene, camera,
+    update(t) {
+      for (const a of actors) {
+        pose(a.c, a.a, t);
+        let dx = 0;
+        if (a.a === 'walk') dx = (a.px > 1 ? -1 : 1) * t * 0.12;
+        if (a.a === 'run') dx = t * 0.45;
+        if (a.c.noFloat) a.c.body.position.y = 0;
+        a.c.root.position.set(a.px + dx, a.up, a.pz);
+        a.c.root.rotation.y = a.face + (a.a === 'walk' ? 0.35 : a.a === 'run' ? 1.0 : 0);
+      }
+      for (const u of ups) u(t);
+      const k = t / T, dir = idx % 2 ? -1 : 1;
+      if (place === 'island') {
+        const a = yaw + k * 0.22 * dir, d = 34 - k * 2.5;
+        camera.fov = 34; camera.position.set(Math.sin(a) * d * Math.cos(pitch), d * Math.sin(pitch), Math.cos(a) * d * Math.cos(pitch)); camera.lookAt(0, -1, 0);
+      } else {
+        const a = yaw * (idx % 4 < 2 ? 1 : -1) + (k - 0.5) * 0.09 * dir;
+        camera.fov = 30;
+        const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * 16 / 9;
+        const wx = Math.abs(Math.cos(a)) * size.x + Math.abs(Math.sin(a)) * size.z;
+        // tinggi isi hanya boleh memakai 64% layar: atas untuk label, bawah untuk caption
+        let d = Math.max(wx / 2 / th / 0.86, size.y / 2 / tv / 0.64, 4.6) * pad + size.z / 2;
+        const lift = 0.02 * d * tv; // isi sedikit di atas pita caption
+        const look = new THREE.Vector3(ctr.x + (row.cam === 'pan' ? (k - 0.5) * 3 : 0), ctr.y - lift, ctr.z);
+        camera.position.set(look.x + Math.sin(a) * d * Math.cos(pitch), Math.max(0.35, look.y + d * Math.sin(pitch)), look.z + Math.cos(a) * d * Math.cos(pitch));
+        camera.lookAt(look);
+      }
+      camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+      for (const o of ov) { const p = Math.min(1, Math.max(0, (t - o.delay) / 0.25)); o.s.visible = p > 0; pin(camera, o.s, o.x, o.y, 1 + (1 - p) * 0.5); }
+      return { bloom: time === 'night' ? 0.45 : 0.15, exposure: time === 'night' ? 1.12 : 1 };
+    },
+  };
+}
+
+export const SHOTS = ROWS.map((row, i) => ({ start: row.start, end: row.end, build: (ctx) => build(row, i, ctx) }));

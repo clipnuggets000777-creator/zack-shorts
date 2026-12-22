@@ -7,7 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SHOTS, CAPTIONS, DURATION, FADES } from './shots.js';
 
-const W = 720, H = 1280;
+const W = 1280, H = 720;
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
 renderer.setSize(W, H);
@@ -91,8 +91,8 @@ const grade = new ShaderPass({
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVig; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + uTime*7.13) * 43758.5453); }
     void main(){ vec4 c = texture2D(tDiffuse, vUv);
-      vec2 q = vUv - 0.5; q.x *= 0.5625;
-      c.rgb *= 1.0 - uVig * smoothstep(0.18, 0.62, length(q));
+      vec2 q = vUv - 0.5; q.x *= 1.7778;
+      c.rgb *= 1.0 - uVig * smoothstep(0.45, 1.1, length(q));
       c.rgb += (h(vUv*1280.0) - 0.5) * 0.018;
       gl_FragColor = c; }`,
 });
