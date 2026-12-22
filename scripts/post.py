@@ -141,6 +141,13 @@ def cheer(t0, t1, g=0.2):  # murmur of a very large crowd
     y *= (0.65 + 0.35 * np.sin(2 * np.pi * 3.1 * tt) * np.sin(2 * np.pi * 1.3 * tt + 1)) * np.minimum(1, tt / 0.25) * np.minimum(1, (t1 - t0 - tt) / 0.25)
     put(t0, y / (np.abs(y).max() + 1e-9), g)
 
+def whistle(a, b, g=0.2, f0=500.0, f1=1900.0):
+    n = int((b - a) * SR); u = np.linspace(0, 1, n)
+    ph = 2 * np.pi * np.cumsum((f0 + (f1 - f0) * u) * (1 + 0.025 * np.sin(2 * np.pi * 9 * u * (b - a)))) / SR
+    put(a, np.sin(ph) * np.sin(np.pi * u) ** 0.5 * 0.5, g)
+def air(a, b, g=0.2, f=1100):
+    n = int((b - a) * SR); u = np.linspace(0, 1, n)
+    put(a, lp(noise(n), f) * 2.2 * np.minimum(1, np.minimum(u, 1 - u) * 5) * (0.75 + 0.25 * np.sin(2 * np.pi * 1.7 * u * (b - a))), g)
 # ---------------- efek suara per adegan (dibaca dari ROWS) ----------------
 def giggle(t, g=0.3, f0=900, n_ha=6, gap=0.13):  # tawa kuntilanak
     for k in range(n_ha):
