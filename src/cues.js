@@ -41,7 +41,7 @@ export const CUES = {
   'Ronde keempat': [['terluka', 'K', 'cheer']],
   'Zombi bisa kehilangan': [['berjalan', 'Z', 'walk']],
   'Kelihatannya seimbang': [['seimbang', 'Z', 'shrug'], ['seimbang', 'K', 'shrug']],
-  'Tahun kelima': [['empat', 'Z', 'hurt'], ['sepuluh', 'K', 'cheer']],
+  'Tahun kelima. Tinggal': [['empat', 'Z', 'hurt'], ['sepuluh', 'K', 'cheer']],
   'Rambutnya pun': [['rapi', 'K', 'cheer']],
   'Para kuntilanak mulai': [['sadar', 'K', 'idle'], ['bertarung', 'K', 'shrug']],
   'Mereka cuma perlu': [['menunggu', 'K', 'sleep']],

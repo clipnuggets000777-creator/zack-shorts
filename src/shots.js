@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { makeActor, skeleton, mesh, sph, cyl, capsule } from './cast.js';
 import { buildEnv, ship, rng } from './env.js';
 import { sample, apply, blend, ease } from './anim.js';
-import { CUES } from './cues.js';
+import { wordTime, cueFor, HIT, charge } from './words.js';
+import { impactFx, orchard } from './fx.js';
 import { DURATION, CAPTIONS, ROWS } from './timing.js';
 export { DURATION, CAPTIONS };
 const big = ROWS.find(r => r.text.startsWith('Tapi... di suatu')).start;
@@ -41,15 +42,6 @@ const VIEW = { // yaw, pitch, ruang tambahan
   high: [0.2, 0.55, 1.15], side: [0.62, 0.11, 1.1], pan: [0, 0.12, 1.0], aerial: [0.35, 0.55, 1], aerial2: [-0.7, 0.8, 1],
 };
 
-const syl = (w) => (w.toLowerCase().match(/[aiueo]/g) || []).length + 1.2 * (w.match(/[.,!?]/g) || []).length;
-function wordTime(row, word) {
-  const ws = row.text.split(' '), tot = ws.reduce((a, w) => a + syl(w), 0), [a, b] = row.voice;
-  let acc = 0;
-  for (const w of ws) { if (w.toLowerCase().includes(word.toLowerCase())) return a - row.start + (b - a) * acc / tot; acc += syl(w); }
-  console.warn('cue tidak ketemu: ' + word + ' / ' + row.text); return 0.5;
-}
-const cueFor = (row) => CUES[Object.keys(CUES).find(k => row.text.startsWith(k))] || [];
-
 function build(row, idx, { makeStage }) {
   const [place, time] = row.env.split('-');
   const scene = makeStage({ shadowSize: place === 'island' ? 16 : 9, sunDir: [-4, 8, 6] });
@@ -72,10 +64,11 @@ function build(row, idx, { makeStage }) {
       let a = act;
       if (a === 'human') { c.gown.emissiveIntensity = 0.1; c.skin.color.set(0xd8a580); c.skin.emissive.set(0); a = 'idle'; c.noFloat = true; }
       if (a === 'zk') { c.skin.color.set(0x8fae86); c.skin.emissive.set(0x1c2a10); a = 'attack'; }
+      const ghost = a === 'ghost';
       if (a === 'ghost') c.root.traverse(o => { if (o.isMesh && o.material.transparent !== true) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.55; } });
       // saling berhadapan bila ada dua kubu
       const face = Math.abs(px) < 0.2 ? 0 : -Math.sign(px) * (row.cast.split(' ').length > 1 ? 0.75 : 0.12);
-      actors.push({ c, a, px, pz, up, face });
+      actors.push({ c, a, px, pz, up, face, ghost });
       const h = c.kind === 'M' ? 1.35 : c.kind === 'K' ? 2.05 : c.kind === 'P' ? 2.2 : 1.9;
       const low = a === 'lie' || a === 'fall', wide = low ? 1.1 : 0.45;
       grow(px - wide, up, pz - 0.3); grow(px + wide, up + (a === 'lie' ? 0.8 : a === 'sink' || a === 'sit' || a === 'awake' ? h * 0.75 : h), pz + 0.3);
@@ -85,10 +78,9 @@ function build(row, idx, { makeStage }) {
   // properti
   if (fx.includes('bones')) { const n = place === 'beach' ? 7 : 1; for (let i = 0; i < n; i++) { const s = skeleton(i); s.position.set((i - (n - 1) / 2) * 2.1, 0.02, (i % 2) * -1.4); s.rotation.y = i * 0.9 - 0.2; scene.add(s); } const w = n > 1 ? 7 : 1.3; grow(-w, 0, -1); grow(w, 0.8, 0.8); }
   if (fx.includes('gown')) { const g = mesh(new THREE.SphereGeometry(0.45, 24, 12), mat(0xf2f4f6), [0.3, 0.05, -0.6], [1.6, 0.18, 0.8]); scene.add(g); grow(1.1, 0.3, -0.6); }
-  if (fx.includes('fallen')) { const falling = row.text.includes('merobohkan'), t0 = falling ? wordTime(row, 'merobohkan') - 0.4 : -9;
-    for (let i = 0; i < 9; i++) { const g = new THREE.Group(), pivot = new THREE.Group(); g.add(pivot); pivot.add(cyl(0.11, 0.14, 2, mat(0x8a9a52), [0, 1, 0])); for (let k = 0; k < 5; k++) { const l = sph(0.45, mat(0x4f9b3e), [Math.cos(k * 1.26) * 0.4, 2, Math.sin(k * 1.26) * 0.4], [1.2, 0.08, 0.4]); l.rotation.y = -k * 1.26; pivot.add(l); }
-      g.position.set((i - 4) * 1.6, 0.14, -2 - (i % 3) * 0.7); g.rotation.y = (i % 2 ? 1 : -1) * 0.25; scene.add(g);
-      const set = (t) => { const u = Math.min(1, Math.max(0, (t - t0 - Math.abs(i - 4) * 0.22) / 0.9)); pivot.rotation.z = -1.52 * u * u; }; set(0); ups.push(set); } }
+  let shake = () => 0;
+  const crashing = fx.includes('fallen') && row.text.includes('merobohkan');
+  if (fx.includes('fallen')) { const o = orchard(scene, crashing ? charge(row).trees : null); ups.push(o.update); shake = o.shake; if (crashing) { box.makeEmpty(); grow(-3.6, 0, 0.4); grow(3.9, 2.6, -1.1); } }
   if (fx.includes('lizard')) { const g = new THREE.Group(), m = mat(0x5d6b3a); g.add(capsule(0.17, 0.75, m, [0, 0.22, 0], [1, 1, 1], [0, 0, Math.PI / 2])); g.add(sph(0.17, m, [-0.66, 0.3, 0], [1.4, 0.8, 0.9])); g.add(mesh(new THREE.ConeGeometry(0.13, 1.1, 10), m, [1.05, 0.2, 0], [1, 1, 1], [0, 0, -Math.PI / 2])); for (const x of [-0.3, 0.35]) for (const z of [-0.2, 0.2]) g.add(capsule(0.045, 0.14, m, [x, 0.09, z])); g.position.set(1.75, 0, 0.1); g.rotation.y = 0.1; scene.add(g); ups.push(t => { g.position.x = 1.75 + t * 0.3; for (const a of actors) a.c.root.position.x = a.px + t * 0.3; }); grow(3.6, 0.7, 0.4); }
   if (fx.includes('peel')) { const g = new THREE.Group(), y = mat(0xf2cf2e); for (let i = 0; i < 3; i++) g.add(capsule(0.035, 0.2, y, [Math.cos(i * 2.1) * 0.08, Math.sin(i * 2.1) * 0.08, 0], [1, 1, 0.4], [0, 0, i * 2.1 - Math.PI / 2])); scene.add(g); const t0 = wordTime(row, 'melempar') + 0.5; ups.push(t => { const k = Math.min(1, Math.max(0, (t - t0) / 0.8)); g.visible = t >= t0 - 0.05; g.position.set(0.8 - 1.7 * k, 1.2 + Math.sin(k * Math.PI) * 0.8 + 0.3 * k, 0.25); g.rotation.z = t * 9; }); }
   if (fx.includes('nail')) {
@@ -139,6 +131,37 @@ function build(row, idx, { makeStage }) {
     a.tl.sort((x, y) => x[0] - y[0]);
     if (a.tl[1] && a.tl[1][1] === 'getup' && a.tl[1][0] < 0.5) a.tl.splice(0, 2, [-0.01, 'getup']);
   }
+  if (crashing) { const c = charge(row); for (const a of actors) if (a.c.kind === 'Z') { a.tl = [[-1, 'walk']]; a.charge = c.v; a.px -= 3.4; a.face = 1.25; } }
+  // pasangan serang: penyerang mendekat sampai tangannya benar-benar kena
+  const foes = { Z: ['K', 'H', 'S'], K: ['Z', 'M', 'H'], H: ['Z'], S: ['K'], M: ['K'] };
+  const kindOf = (a) => a.c.kind === 'H' && row.cast.includes('S') ? 'S' : a.c.kind;
+  const hits = impactFx(scene);
+  for (const a of actors) {
+    a.strikes = [];
+    for (let i = 0; i < a.tl.length; i++) {
+      const [at, act] = a.tl[i], h = HIT[act]; if (!h) continue;
+      const list = actors.filter(b => b !== a && foes[kindOf(a)].includes(kindOf(b)));
+      if (!list.length) continue;
+      const tgt = list.reduce((m, b) => Math.hypot(b.px - a.px, b.pz - a.pz) < Math.hypot(m.px - a.px, m.pz - a.pz) ? b : m);
+      const s0 = Math.max(0, at), end = i + 1 < a.tl.length ? a.tl[i + 1][0] : T;
+      const times = []; for (let n = 0; n < 8; n++) { const t = s0 + (act === 'strike' ? 0.66 : (n + h.at) * h.period); if (t < end + 0.05 && t < T) times.push(t); if (act === 'strike') break; }
+      a.strikes.push({ from: s0, end, tgt, act, times, miss: tgt.ghost || (a.c.kind === 'Z' && tgt.c.kind === 'K' && !tgt.c.noFloat && act === 'bite') });
+    }
+  }
+  // korban jatuh tepat pada sabetan terdekat dengan kata "terjatuh", lalu penyerang berhenti
+  for (const a of actors) for (const st of a.strikes) {
+    const fall = st.tgt.tl.findIndex(x => x[1] === 'fall' && x[0] > st.from);
+    if (fall < 0 || !st.times.length || st.miss) continue;
+    const want = st.tgt.tl[fall][0], best = st.times.reduce((m, t) => Math.abs(t - want) < Math.abs(m - want) ? t : m);
+    st.tgt.tl[fall][0] = best + 0.02; st.times = st.times.filter(t => t <= best); st.end = best + 0.45; a.tl.push([best + 0.45, 'idle']); a.tl.sort((x, y) => x[0] - y[0]);
+  }
+  for (const a of actors) for (const st of a.strikes) if (!st.miss) for (const t of st.times) { (st.tgt.hurtAt ||= []).push({ t, by: a }); hits.add(t, st.tgt, st.act); }
+  ups.push(hits.update);
+  if (globalThis.__events) {
+    for (const a of actors) for (const st of a.strikes) for (const t of st.times) __events.push([row.start + t, st.miss ? 'miss' : st.act]);
+    for (const a of actors) for (const [at, act] of a.tl) if (act === 'fall' && a.n === 0) __events.push([row.start + Math.max(0, at) + 0.55, 'fall']);
+    if (crashing) for (const h of charge(row).trees) __events.push([row.start + h.t, 'tree']);
+  }
   const SPEED = { walk: 0.42, run: 1.25, hurt: 0.12 };
   function travel(a, t) {           // jarak yang sudah ditempuh sampai waktu t
     let d = 0;
@@ -149,7 +172,7 @@ function build(row, idx, { makeStage }) {
     return d;
   }
   function animate(a, t) {
-    const c = a.c, total = travel(a, T), d = travel(a, t);
+    const c = a.c, total = a.charge ? 0 : travel(a, T), d = a.charge ? t * a.charge : travel(a, t);
     const ph = a.seed + (d + 0) * (c.kind === 'Z' ? 5.2 : 4.6);
     let i = 0; while (i + 1 < a.tl.length && a.tl[i + 1][0] <= t) i++;
     const [since, act] = a.tl[i], prev = i ? a.tl[i - 1][1] : act;
@@ -170,12 +193,32 @@ function build(row, idx, { makeStage }) {
     c.set(o.open, o.mood, act === 'sleep' ? 1 : blink, gaze);
     let dx = 0;
     if (total > 0.01) dx = (a.px > 1 ? -1 : 1) * (d - total / 2);
+    if (a.charge) dx = d;
     c.root.position.set(a.px + dx, a.up, a.pz - pop);
     const moving = act === 'walk' || act === 'run';
-    const turn = (x) => a.face + (x === 'walk' && c.kind !== 'K' ? 0.45 * (a.px > 1 ? -1 : 1) : x === 'run' ? 1.05 * (a.px > 1 ? -1 : 1) : 0);
+    const turn = (x) => a.charge ? a.face : a.face + (x === 'walk' && c.kind !== 'K' ? 0.45 * (a.px > 1 ? -1 : 1) : x === 'run' ? 1.05 * (a.px > 1 ? -1 : 1) : 0);
     c.root.rotation.y = turn(prev) + (turn(act) - turn(prev)) * ease((t - since) / 0.5);
     if (c.kind === 'M') c.root.scale.setScalar(0.68);
     if (c.noFloat) c.body.position.y = 0;
+    // terjang menuju lawan
+    for (const st of a.strikes) {
+      const w = ease((t - st.from) / 0.4) * (1 - ease((t - st.end) / 0.45)); if (w <= 0) continue;
+      const vx = st.tgt.px - c.root.position.x, vz = st.tgt.pz - c.root.position.z, len = Math.hypot(vx, vz) || 1;
+      const jab = st.times.reduce((m, h) => Math.max(m, Math.max(0, 1 - Math.abs(t - h) / 0.2)), 0);
+      const reach = (st.act === 'bite' ? 0.5 : st.act === 'strike' ? 0.7 : 1.08) - (st.miss ? 0.3 : 0);
+      const go = Math.max(0, len - reach - 0.14 * (1 - jab)) * w;
+      c.root.position.x += vx / len * go; c.root.position.z += vz / len * go;
+      const aim = Math.atan2(vx, vz); c.root.rotation.y += Math.atan2(Math.sin(aim - c.root.rotation.y), Math.cos(aim - c.root.rotation.y)) * w;
+    }
+    // korban tersentak saat kena
+    for (const h of a.hurtAt || []) {
+      const u = t - h.t; if (u < 0 || u > 0.6) continue;
+      const k = u < 0.06 ? u / 0.06 : Math.exp(-(u - 0.06) * 8);
+      const vx = c.root.position.x - h.by.c.root.position.x, vz = c.root.position.z - h.by.c.root.position.z, len = Math.hypot(vx, vz) || 1;
+      c.root.position.x += vx / len * 0.28 * k; c.root.position.z += vz / len * 0.28 * k;
+      if (c.head) { c.head.rotation.x -= 0.6 * k; c.head.rotation.z += 0.5 * k; } if (c.spine) c.spine.rotation.x -= 0.38 * k;
+      c.set(1, -1);
+    }
     if (c.locks) {                  // rambut dan gaun mengikuti gerak
       const fast = act === 'attack' || act === 'laugh' || act === 'cheer' || act === 'angry' ? 2.2 : 1;
       for (const l of c.locks) { l.g.rotation.z = l.z + Math.sin(t * 2.1 * fast + a.seed + l.k) * 0.07 * fast - o.brz * 0.8; l.g.rotation.x = -o.hx * 0.8 + Math.sin(t * 1.7 * fast + l.k) * 0.05 * fast; }
@@ -214,6 +257,8 @@ function build(row, idx, { makeStage }) {
         camera.position.set(look.x + Math.sin(a) * d * Math.cos(pitch), Math.max(0.35, look.y + d * Math.sin(pitch)), look.z + Math.cos(a) * d * Math.cos(pitch));
         camera.lookAt(look);
       }
+      const q_ = shake(t) + hits.shake(t);
+      camera.position.x += Math.sin(t * 71) * q_; camera.position.y += Math.sin(t * 93) * q_;
       camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
       for (const o of ov) { const p = Math.min(1, Math.max(0, (t - o.delay) / 0.25)); o.s.visible = p > 0; pin(camera, o.s, o.x, o.y, 1 + (1 - p) * 0.5); }
       return { bloom: time === 'night' ? 0.45 : 0.15, exposure: time === 'night' ? 1.12 : 1 };

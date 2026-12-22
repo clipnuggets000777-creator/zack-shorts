@@ -60,7 +60,7 @@ export function buildEnv(scene, place, time, seed) {
   const rock = () => mesh(new THREE.DodecahedronGeometry(0.25 + r() * 0.3, 0), mat(0x777169, 1, { flatShading: true }), [0, 0.1, 0]);
   const fog = (near, far) => { scene.fog = new THREE.Fog(C[2], near, far); };
   if (place === 'forest') { scatter(70, () => tree(r, false), -30, -5, 24); scatter(60, tuft, -6, 2, 9, 1); scatter(6, rock, -6, -2, 8, 3); fog(14, 48); }
-  if (place === 'banana') { scatter(46, () => tree(r, true), -18, -3.2, 14); scatter(20, () => tree(r, false), -34, -18, 26); scatter(50, tuft, -4, 2, 8, 1); fog(16, 50); }
+  if (place === 'banana') { scatter(46, () => tree(r, true), -18, -6, 14); scatter(20, () => tree(r, false), -34, -18, 26); scatter(50, tuft, -4, 2, 8, 1); fog(16, 50); }
   if (place === 'swamp') { const w = mesh(new THREE.CircleGeometry(9, 48), mat(night ? 0x14261f : 0x3d5138, 0.12, { transparent: true, opacity: 0.9 }), [0, 0.04, -2], [1.6, 1, 1], [-Math.PI / 2, 0, 0]); scene.add(w); scatter(30, () => tree(r, false), -30, -10, 24); scatter(70, tuft, -9, 3, 10, 3.5); fog(10, 40); }
   if (place === 'beach') { const w = mesh(new THREE.PlaneGeometry(200, 60), mat(night ? 0x0d2d4d : 0x2596c4, 0.15), [0, 0.01, -37], [1, 1, 1], [-Math.PI / 2, 0, 0]); scene.add(w); scene.add(mesh(new THREE.BoxGeometry(200, 0.04, 0.5), mat(0xf4fbff), [0, 0.02, -7])); scatter(14, rock, -6, -2, 12, 4); for (const x of [-9, -7, 8, 10]) put(tree(r, true), x, -3 - r() * 2, 1.3); }
   if (place === 'sea') { for (let i = 0; i < 150; i++) scene.add(sph(0.5, mat(night ? 0x1d4a70 : 0x3b8fbd, 0.2), [(r() - 0.5) * 50, -0.1, -r() * 40 + 5], [1 + r() * 2, 0.18 + r() * 0.12, 0.5])); }

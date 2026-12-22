@@ -172,14 +172,10 @@ for i, r in enumerate(ROWS):
         giggle(a + 0.25, 0.14 if far else 0.3, 1100 if far else 880)
         if 'K10' in cast or 'K9' in cast: giggle(a + 0.45, 0.2, 1040); giggle(a + 0.7, 0.18, 760)
     elif cast.startswith('Z') and i % 4 == 0: groan(a + 0.2, 0.2, 85 + 7 * (i % 3), min(1.2, d))
-    if ':bite' in cast: groan(a + 0.1, 0.25); crack(a + 0.7, 0.3)
-    if ':fall' in cast: thud(a + 0.75, 0.6)
-    if ':attack' in cast: whoosh(a + 0.3, 0.22, 0.3); whoosh(a + 0.8, 0.22, 0.25)
     if ':awake' in cast: boom(a + 0.1, 0.6); groan(a + 0.3, 0.4)
     if ':sink' in cast: bubbles(a + 0.2, a + d, 0.18, 6)
     if ':run' in cast: steps(a, a + d, 0.28, 0.22, 0.22)
     if 'fx=rain' in extra or ' rain' in extra: air(a, a + d, 0.14, 2600)
-    if 'fx=fallen' in extra and 'Z10' in cast: crack(a + 0.8, 0.5); thud(a + 1.1, 0.7); crack(a + 1.9, 0.4); thud(a + 2.4, 0.6)
     if 'fx=splash' in extra: splash(a + 0.8, 0.9, 0.5); splash(a + 1.9, 0.9, 0.4)
     if 'fx=nail' in extra and 'S1' in cast: clang(a + 1.1, 0.5, 900)
     elif 'fx=nail' in extra: ping(a + 1.1, 0.4)
@@ -188,6 +184,19 @@ for i, r in enumerate(ROWS):
     if 'fx=bones' in extra: click(a + 0.3, 0.4); click(a + 0.45, 0.3); click(a + 0.62, 0.25)
     if place.startswith('sea') or place.startswith('beach'): air(a, a + d, 0.04, 700)
     if 'ship=wreck' in extra: creak(a + 0.3); boom(a + 0.1, 0.5)
+# ---------------- benturan: tepat di detik kontak (events.json) ----------------
+def slash(t):   # desing cakar + robekan + hantaman
+    whoosh(t - 0.2, 0.22, 0.55)
+    n = int(0.22 * SR); tt = np.arange(n) / SR; y = noise(n); y = y - lp(y, 3200); y *= np.exp(-tt / 0.06) * (0.55 + 0.45 * np.sin(2 * np.pi * 55 * tt)); put(t, y / np.abs(y).max(), 0.75)
+    thud(t, 0.75, 120, 0.12); groan(t + 0.08, 0.3, 130, 0.45)
+for t, kind in json.load(open('events.json')):
+    if kind == 'attack': slash(t)
+    elif kind == 'bite': crack(t, 0.55); thud(t, 0.45, 100, 0.1); groan(t - 0.25, 0.3)
+    elif kind == 'miss': whoosh(t - 0.12, 0.25, 0.3)
+    elif kind == 'strike': clang(t, 0.6, 900); thud(t, 0.8, 110, 0.15)
+    elif kind == 'fall': thud(t, 0.85, 80, 0.3)
+    elif kind == 'tree':  # batang patah, daun berderak, batang menghantam tanah
+        crack(t, 1.0); crack(t + 0.07, 0.6); thud(t, 0.9, 130, 0.12); creak(t + 0.05, 0.45, 0.35); scrape(t + 0.15, 0.55, 0.4); thud(t + 0.58, 1.0, 70, 0.3)
 rise(big['start'] - 2.2, big['start'] - 0.2, 0.34); boom(big['start'], 0.8)
 final = next(r for r in ROWS if r['text'] == 'Kuntilanak!')
 rise(final['start'] - 1.8, final['start'] - 0.1, 0.25); boom(final['start'], 0.55)
@@ -214,5 +223,5 @@ wr('sfx.wav', sfx); wr('music.wav', pad)
 # ---------------- mix: voice + sfx + music ducked under the voice ----------------
 subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', 'audio/vo.wav', '-i', 'sfx.wav', '-i', 'music.wav', '-filter_complex',
   '[0:a]aresample=44100,asplit=2[v1][v2];[2:a]volume=0.22[m];[m][v1]sidechaincompress=threshold=0.02:ratio=10:attack=15:release=400[md];'
-  '[1:a]volume=0.55[s];[v2][s][md]amix=inputs=3:normalize=0:duration=longest,loudnorm=I=-14:TP=-1.5[out]', '-map', '[out]', '-ar', '44100', 'mix.wav'], check=True)
+  '[1:a]volume=0.75[s];[v2][s][md]amix=inputs=3:normalize=0:duration=longest,loudnorm=I=-14:TP=-1.5[out]', '-map', '[out]', '-ar', '44100', 'mix.wav'], check=True)
 print('ok', name, 'srt lines', len(CAPS))

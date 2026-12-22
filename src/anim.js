@@ -51,13 +51,16 @@ export function sample(k, act, t, u, s, ph) {
       const q = sin(t * 34 + s) * 0.014, r = back(u * 3);
       o.bx = q; o.bz = -0.18 * r; o.sx = -0.22 * r; o.hx = -0.1; o.a0x = o.a1x = -0.7 * r; o.a0z = -0.8 * r; o.a1z = 0.8 * r; o.a0e = o.a1e = -2.0 * r; o.l0x = -0.25 * r; o.l1k = 0.35 * r; o.open = 1; o.mood = -1; break;
     }
-    case 'attack': {                                                             // ancang-ancang lalu cakar bergantian
-      const c = (u * 1.25) % 1, c2 = (u * 1.25 + 0.5) % 1;
-      const sw = (c) => c < 0.45 ? -2.5 * ease(c / 0.45) : c < 0.65 ? -2.5 + 2.1 * ease((c - 0.45) / 0.2) : -0.4 * (1 - ease((c - 0.65) / 0.35));
-      o.a0x = sw(c); o.a1x = sw(c2); o.a0e = o.a1e = -0.5; o.sx = 0.22 + sin(u * 7.8) * 0.08; o.sy = sin(u * 7.8) * 0.28; o.bz = 0.12 * ease(u * 2); o.hx = 0.1; o.open = 0.75; o.mood = 1; break;
+    case 'attack': {                                                             // angkat tangan, terjang, sabet (kena pada fase 0.55)
+      const n = Math.floor(u), c = u - n, right = n % 2 === 0;
+      const sw = c < 0.42 ? -2.8 * ease(c / 0.42) : c < 0.62 ? -2.8 + 2.3 * ease((c - 0.42) / 0.2) : -0.5 * (1 - ease((c - 0.62) / 0.38));
+      const tw = c < 0.42 ? -0.45 * ease(c / 0.42) : c < 0.62 ? -0.45 + 1.0 * ease((c - 0.42) / 0.2) : 0.55 * (1 - ease((c - 0.62) / 0.38));
+      const z = sin(PI * clamp((c - 0.35) / 0.4)) * 0.55;
+      if (right) { o.a1x = sw; o.a1z = 0.25 - z; o.a1e = -0.25; o.a0x = -0.6; o.a0e = -0.7; o.sy = -tw; } else { o.a0x = sw; o.a0z = -0.25 + z; o.a0e = -0.25; o.a1x = -0.6; o.a1e = -0.7; o.sy = tw; }
+      o.sx = c < 0.42 ? -0.15 * ease(c / 0.42) : 0.38 * sin(PI * clamp((c - 0.42) / 0.5)); o.open = 0.8; o.mood = 1; break;
     }
     case 'bite': {                                                               // terjang lalu katup
-      const c = (u * 0.85) % 1, f = c < 0.35 ? -0.35 * ease(c / 0.35) : c < 0.55 ? -0.35 + 1.35 * ease((c - 0.35) / 0.2) : 1 - ease((c - 0.55) / 0.45);
+      const c = u % 1, f = c < 0.35 ? -0.35 * ease(c / 0.35) : c < 0.55 ? -0.35 + 1.35 * ease((c - 0.35) / 0.2) : 1 - ease((c - 0.55) / 0.45);
       o.a0x = o.a1x = -1.35 - f * 0.3; o.a0z = 0.18; o.a1z = -0.18; o.a0e = o.a1e = -0.5 + f * 0.4; o.sx = 0.15 + f * 0.38; o.hx = -0.15 + f * 0.25; o.bz = f * 0.22;
       o.l0x = -max(0, f) * 0.5; o.l0k = max(0, f) * 0.5; o.l1x = max(0, f) * 0.3; o.open = c < 0.5 ? 1 : 0.1; o.mood = 1; break;
     }
